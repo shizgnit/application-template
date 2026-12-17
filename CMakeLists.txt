@@ -282,7 +282,12 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 endif()
 
 # Optionally, set include directories
-target_include_directories(framework PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/engine ${CMAKE_CURRENT_SOURCE_DIR}/deps)
+target_include_directories(framework PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/engine>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/deps>
+    $<INSTALL_INTERFACE:include/engine>
+    $<INSTALL_INTERFACE:include>
+)
 
 set_target_properties(framework PROPERTIES LINKER_LANGUAGE CXX)
 
@@ -361,3 +366,4 @@ install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/frameworkConfigVersion.cmake"
     DESTINATION lib/cmake/framework
 )
+
