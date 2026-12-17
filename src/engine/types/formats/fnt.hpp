@@ -109,8 +109,11 @@ namespace format {
                     type::image texture;
                     assets->retrieve(file) >> format::parser::png >> texture;
 
-                    instance.pages.resize(index + 1);
-                    instance.pages[index] = texture;
+                    // Bounds check to prevent crash on out-of-range page indices
+                    if (index >= 0) {
+                        instance.pages.resize(index + 1);
+                        instance.pages[index] = texture;
+                    }
                 }
 
                 auto characters = doc.select_nodes("/font/chars/char");
@@ -135,7 +138,10 @@ namespace format {
 
                     //details.quad.id = character.node().attribute("id").value();
 
-                    instance.glyphs[details.identifier] = details;
+                    // Bounds check to prevent crash on out-of-range glyph identifiers
+                    if (details.identifier >= 0 && details.identifier < (int)instance.glyphs.size()) {
+                        instance.glyphs[details.identifier] = details;
+                    }
 
                     if (details.height > instance.glyph_height) {
                         instance.glyph_height = details.height;

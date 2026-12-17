@@ -438,11 +438,7 @@ implementation::windows::network::server::server() {
 implementation::windows::network::server::~server() {
 }
 
-void* start_client(void* instance) {
-    auto reference = (implementation::windows::network::client*)instance;
-
-    //char incoming[1024];
-
+void start_client(implementation::windows::network::client* reference) {
     std::vector<char> incoming(1024);
 
     while (1) {
@@ -461,15 +457,9 @@ void* start_client(void* instance) {
             handler(reference);
         }
     }
-
-    //closesocket(client);
-
-    pthread_exit(NULL);
 }
 
-void* start_server(void *instance) {
-    auto reference = (implementation::windows::network::server*)instance;
-
+void start_server(implementation::windows::network::server* reference) {
     SOCKET server, client;
     SOCKADDR_IN serverAddr, clientAddr;
 
@@ -482,22 +472,20 @@ void* start_server(void *instance) {
     bind(server, (SOCKADDR*)&serverAddr, sizeof(serverAddr));
     listen(server, 0);
 
-    char buffer[1024];
     int clientAddrSize = sizeof(clientAddr);
     while ((client = accept(server, (SOCKADDR*)&clientAddr, &clientAddrSize)) != INVALID_SOCKET)
     {
         auto instantiated = (implementation::windows::network::client *)reference->add("something", new implementation::windows::network::client());
         instantiated->connection = client;
         instantiated->parent = reference;
-        pthread_create(&instantiated->thread, NULL, start_client, (void*)instantiated);
+        instantiated->thread = std::thread(start_client, instantiated);
+        instantiated->thread.detach();
     }
-
-    pthread_exit(NULL);
-    return NULL;
 }
 
 void implementation::windows::network::server::start() {
-    pthread_create(&thread, NULL, start_server, (void*)this);
+    thread = std::thread(start_server, this);
+    thread.detach();
 }
 
 void implementation::windows::network::server::stop() {

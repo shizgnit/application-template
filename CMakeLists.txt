@@ -23,6 +23,8 @@ file(GLOB_RECURSE ENGINE_SOURCES
 # Platform-specific sources
 set(CLIENT_SOURCES)
 set(PLATFORM_SOURCES)
+set(DEPENDENCY_SOURCES)
+set(TEST_SOURCES)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     file(GLOB_RECURSE CLIENT_SOURCES
@@ -30,6 +32,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         src/client/windows-client.Executable/*.h
         src/client/windows-client.Executable/*.hpp
     )
+    # Exclude main.cpp - it will be compiled into the executable instead
+    list(REMOVE_ITEM CLIENT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/client/windows-client.Executable/main.cpp)
     file(GLOB PLATFORM_SOURCES
         src/engine/platform/implementations/universal.cpp
         src/engine/platform/implementations/universal.hpp
@@ -40,9 +44,31 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         src/engine/platform/implementations/windows.cpp
         src/engine/platform/implementations/windows.hpp
     )
+    file(GLOB DEPENDENCY_SOURCES
+        deps/lodepng/lodepng.cpp
+        deps/lodepng/lodepng.h
+        deps/pugixml/src/pugiconfig.cpp
+        deps/pugixml/src/pugixml.cpp
+        deps/pugixml/src/pugixml.hpp
+        deps/miniz-2.2.0/miniz.c
+        deps/miniz-2.2.0/miniz.h
+    )
+    # Google Test and test sources for Windows
+    file(GLOB TEST_SOURCES
+        deps/gtest/gtest-all.cc
+        src/engine/test_assets.cpp
+        src/engine/test_entity.cpp
+        src/engine/tests/test_filesystem.cpp
+        src/engine/tests/test_format.cpp
+        src/engine/tests/test_input.cpp
+        src/engine/tests/test_render.cpp
+        src/engine/tests/test_spatial.cpp
+        src/engine/tests/test_utilities.cpp
+    )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     file(GLOB_RECURSE CLIENT_SOURCES
         src/client/macos-client.Executable/*.m
+        src/client/macos-client.Executable/*.mm
         src/client/macos-client.Executable/*.h
         src/client/macos-client.Executable/*.hpp
     )
@@ -51,8 +77,32 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         src/engine/platform/implementations/universal.hpp
         src/engine/platform/implementations/opengl.cpp
         src/engine/platform/implementations/opengl.hpp
+        src/engine/platform/implementations/openal.cpp
+        src/engine/platform/implementations/openal.hpp
+        src/engine/platform/implementations/posix.cpp
+        src/engine/platform/implementations/posix.hpp
         src/engine/platform/implementations/macos.cpp
         src/engine/platform/implementations/macos.hpp
+    )
+    file(GLOB DEPENDENCY_SOURCES
+        deps/lodepng/lodepng.cpp
+        deps/lodepng/lodepng.h
+        deps/pugixml/src/pugiconfig.cpp
+        deps/pugixml/src/pugixml.cpp
+        deps/pugixml/src/pugixml.hpp
+        deps/miniz-2.2.0/miniz.c
+        deps/miniz-2.2.0/miniz.h
+    )
+    # Google Test and test sources for macOS
+    file(GLOB TEST_SOURCES
+        deps/gtest/gtest-all.cc
+        src/engine/test_assets.cpp
+        src/engine/test_entity.cpp
+        src/engine/tests/test_filesystem.cpp
+        src/engine/tests/test_format.cpp
+        src/engine/tests/test_input.cpp
+        src/engine/tests/test_spatial.cpp
+        src/engine/tests/test_utilities.cpp
     )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
     file(GLOB_RECURSE CLIENT_SOURCES
@@ -71,9 +121,19 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
         src/engine/platform/implementations/android.cpp
         src/engine/platform/implementations/android.hpp
     )
+    file(GLOB DEPENDENCY_SOURCES
+        deps/lodepng/lodepng.cpp
+        deps/lodepng/lodepng.h
+        deps/pugixml/src/pugiconfig.cpp
+        deps/pugixml/src/pugixml.cpp
+        deps/pugixml/src/pugixml.hpp
+        deps/miniz-2.2.0/miniz.c
+        deps/miniz-2.2.0/miniz.h
+    )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     file(GLOB_RECURSE CLIENT_SOURCES
         src/client/ios-client.Application/*.m
+        src/client/ios-client.Application/*.mm
         src/client/ios-client.Application/*.h
         src/client/ios-client.Application/*.hpp
     )
@@ -82,8 +142,32 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         src/engine/platform/implementations/universal.hpp
         src/engine/platform/implementations/opengl.cpp
         src/engine/platform/implementations/opengl.hpp
+        src/engine/platform/implementations/openal.cpp
+        src/engine/platform/implementations/openal.hpp
+        src/engine/platform/implementations/posix.cpp
+        src/engine/platform/implementations/posix.hpp
         src/engine/platform/implementations/ios.cpp
         src/engine/platform/implementations/ios.hpp
+    )
+    file(GLOB DEPENDENCY_SOURCES
+        deps/lodepng/lodepng.cpp
+        deps/lodepng/lodepng.h
+        deps/pugixml/src/pugiconfig.cpp
+        deps/pugixml/src/pugixml.cpp
+        deps/pugixml/src/pugixml.hpp
+        deps/miniz-2.2.0/miniz.c
+        deps/miniz-2.2.0/miniz.h
+    )
+    # Google Test and test sources for iOS
+    file(GLOB TEST_SOURCES
+        deps/gtest/gtest-all.cc
+        src/engine/test_assets.cpp
+        src/engine/test_entity.cpp
+        src/engine/tests/test_filesystem.cpp
+        src/engine/tests/test_format.cpp
+        src/engine/tests/test_input.cpp
+        src/engine/tests/test_spatial.cpp
+        src/engine/tests/test_utilities.cpp
     )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     file(GLOB_RECURSE CLIENT_SOURCES
@@ -110,6 +194,8 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
         deps/miniz-2.2.0/miniz.c
         deps/miniz-2.2.0/miniz.h
     )
+else()
+    message(FATAL_ERROR "Unsupported platform: ${CMAKE_SYSTEM_NAME}")
 endif()
 
 # Add all sources together
@@ -118,26 +204,108 @@ set(FRAMEWORK_SOURCES
     ${CLIENT_SOURCES}
     ${PLATFORM_SOURCES}
     ${DEPENDENCY_SOURCES}
+    ${TEST_SOURCES}
 )
 
 add_library(framework STATIC ${FRAMEWORK_SOURCES})
 
-# Find OpenGL
-find_package(OpenGL REQUIRED)
+# Add OpenGL include directories (if found)
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+    find_package(OpenGL REQUIRED)
+    if(OPENGL_FOUND)
+        target_include_directories(framework PRIVATE ${OPENGL_INCLUDE_DIR})
+    endif()
+endif()
 
-# Link OpenGL to the executable
-target_link_libraries(framework ${OPENGL_gl_LIBRARY})
-
-# Add OpenGL include directories
-target_include_directories(framework PRIVATE ${OPENGL_INCLUDE_DIR})
-
+# Platform-specific dependencies and settings
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    target_compile_definitions(framework PUBLIC
+        UNICODE
+        _UNICODE
+        _CRT_SECURE_NO_WARNINGS
+    )
+    target_include_directories(framework PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/GLEW-static.2.1.0.3/build/native/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/OpenAL.Soft.1.19.1/sources
+    )
+    target_include_directories(framework PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/zlib_native.1.2.11/build/native/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/client/windows-client.Executable
+    )
+    target_link_libraries(framework PRIVATE
+        opengl32
+        xinput
+        ws2_32
+        rpcrt4
+        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib
+    )
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    target_compile_definitions(framework PUBLIC
+        GL_SILENCE_DEPRECATION=1
+        DEBUG=1
+    )
+    target_link_libraries(framework PRIVATE
+        "-framework Cocoa"
+        "-framework OpenGL"
+        "-framework OpenAL"
+    )
+    # Enable Objective-C ARC for .mm files
+    set_source_files_properties(${CLIENT_SOURCES} PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    target_include_directories(framework PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/client/macos-client.Executable
+    )
+elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    target_compile_definitions(framework PUBLIC
+        GLES_SILENCE_DEPRECATION=1
+        DEBUG=1
+    )
+    target_link_libraries(framework PRIVATE
+        "-framework OpenGLES"
+        "-framework OpenAL"
+        "-framework GLKit"
+    )
+    # Enable Objective-C ARC for .mm files
+    set_source_files_properties(${CLIENT_SOURCES} PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    target_include_directories(framework PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/client/ios-client.Application
+    )
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
+    target_compile_definitions(framework PUBLIC
+        __ANDROID__
+        __ANDROID_API__=26
+        _FILE_OFFSET_BITS=64
+    )
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+    # Emscripten-specific settings are handled in DemoCon/CMakeLists.txt
+endif()
 
 # Optionally, set include directories
 target_include_directories(framework PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/engine ${CMAKE_CURRENT_SOURCE_DIR}/deps)
 
 set_target_properties(framework PROPERTIES LINKER_LANGUAGE CXX)
 
-set_target_properties(framework PROPERTIES LINK_FLAGS "-sFULL_ES3=1 -sMAX_WEBGL_VERSION=2")
+# Build a standalone test executable on Windows with Google Test support
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    add_executable(framework-tests
+        src/client/windows-client.Tests/tests-main.cpp
+        ${TEST_SOURCES}
+    )
+    target_link_libraries(framework-tests PRIVATE framework)
+    target_include_directories(framework-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
+        ${CMAKE_CURRENT_SOURCE_DIR}/deps
+    )
+    
+    # Copy test data to build directory
+    add_custom_command(TARGET framework-tests POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/framework/tests/data"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+            "${CMAKE_BINARY_DIR}/framework/tests/data"
+    )
+endif()
 
 # Install rules (optional)
 # install(TARGETS framework DESTINATION lib)

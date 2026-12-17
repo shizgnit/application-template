@@ -196,6 +196,8 @@ namespace implementation {
             void ontarget(type::object& object);
             void untarget();
 
+            bool capture(const std::string& path);
+
             void oninvert();
             void uninvert();
 

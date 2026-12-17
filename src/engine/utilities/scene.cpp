@@ -846,6 +846,21 @@ void _output_test_results(std::string entry, std::pair<bool, std::string> result
     }
 }
 
+value_t stage::scene::_capture(parameters_t p) {
+    std::string path = "capture.png";
+    if (p.size() >= 1) {
+        path = std::get<std::string>(p[0]);
+    }
+
+    if (graphics->capture(path)) {
+        stage::scene::global().debug.content.add("[ CAPTURED ] " + path);
+        return 1;
+    }
+
+    stage::scene::global().debug.content.add("[ CAPTURE FAILED ] " + path);
+    return 0;
+}
+
 value_t stage::scene::_test(parameters_t p) {
     /*
     if (p.size() >= 1) {

@@ -65,7 +65,7 @@ namespace platform {
             unsigned int bytes_in = 0;
             unsigned int bytes_out = 0;
 
-            pthread_t thread;
+            std::thread thread;
 
             std::vector<char> input;
             std::vector<char> output;
@@ -91,7 +91,7 @@ namespace platform {
             virtual void start() = 0;
             virtual void stop() = 0;
 
-            pthread_t thread;
+            std::thread thread;
 
             client* add(const std::string& address, client* instance) {
                 connection.lock();

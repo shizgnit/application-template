@@ -91,6 +91,29 @@ namespace format {
 
             return instance;
         }
+
+        /// Encode the raster data as a PNG file on disk.
+        /// Raster is expected to be RGBA (4 channels), top-down row order.
+        bool save(const std::string& filename) {
+            if (raster.empty() || properties.width == 0 || properties.height == 0) {
+                return false;
+            }
+
+            std::vector<unsigned char> data(raster.begin(), raster.end());
+            auto error = lodepng::encode(filename, data, properties.width, properties.height, LCT_RGBA, 8);
+            return error == 0;
+        }
+
+        /// Encode the raster data into a PNG in memory.
+        std::vector<unsigned char> encode() {
+            std::vector<unsigned char> result;
+            if (raster.empty() || properties.width == 0 || properties.height == 0) {
+                return result;
+            }
+            std::vector<unsigned char> data(raster.begin(), raster.end());
+            lodepng::encode(result, data, properties.width, properties.height, LCT_RGBA, 8);
+            return result;
+        }
     };
 
     namespace parser {

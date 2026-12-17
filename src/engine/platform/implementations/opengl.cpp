@@ -859,6 +859,12 @@ void implementation::opengl::graphics::draw(std::string text, type::font& font, 
         position.translate(spatial::vector((float)font.kern(prior, text[i]), 0.0f, 0.0f));
         spatial::matrix relative = position;
 
+        // Bounds check to prevent crash on missing glyphs (cast to unsigned char to avoid sign extension)
+        unsigned char ch = static_cast<unsigned char>(text[i]);
+        if (ch >= font.glyphs.size()) {
+            continue; // Skip characters without glyphs
+        }
+
         auto& glyph = font.glyphs[text[i]];
 
         relative.translate(spatial::vector((float)glyph.xoffset, (float)(font.point() - glyph.height - glyph.yoffset), 0.0f));
@@ -884,6 +890,32 @@ void implementation::opengl::graphics::untarget() {
     }
     fbos[target.back()->instance].disable();
     target.pop_back();
+}
+
+bool implementation::opengl::graphics::capture(const std::string& path) {
+    TRACE_SCOPE;
+
+    if (pixels.empty() || display_width == 0 || display_height == 0) {
+        return false;
+    }
+
+    // The FBO collector stores rows bottom-up (glReadPixels origin); flip for the top-down PNG layout.
+    size_t row = (size_t)display_width * 4;
+    std::vector<unsigned char> flipped(pixels.size());
+    for (unsigned y = 0; y < display_height; y++) {
+        memcpy(&flipped[(size_t)y * row], &pixels[(size_t)(display_height - 1 - y) * row], row);
+    }
+
+    format::png image;
+    image.properties.width = display_width;
+    image.properties.height = display_height;
+    image.properties.bpp = 4;
+    image.properties.channels = 4;
+    image.properties.depth = 8;
+    image.raster.resize(flipped.size());
+    memcpy(image.raster.data(), flipped.data(), flipped.size());
+
+    return image.save(path);
 }
 
 void implementation::opengl::graphics::oninvert() {

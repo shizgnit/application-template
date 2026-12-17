@@ -68,6 +68,10 @@ namespace platform {
         virtual void ontarget(type::object& object) {}
         virtual void untarget() {}
 
+        /// Save the current frame buffer contents to a PNG file.
+        /// Implementations that support off screen capture return true on success.
+        virtual bool capture(const std::string& path) { return false; }
+
         virtual void oninvert() {}
         virtual void uninvert() {}
 

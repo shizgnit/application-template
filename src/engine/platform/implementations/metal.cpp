@@ -558,6 +558,12 @@ void implementation::metal::graphics::draw(std::string text, type::font& font, t
         position.translate(spatial::vector((float)font.kern(prior, text[i]), 0.0f, 0.0f));
         spatial::matrix relative = position;
 
+        // Bounds check to prevent crash on missing glyphs (cast to unsigned char to avoid sign extension)
+        unsigned char ch = static_cast<unsigned char>(text[i]);
+        if (ch >= font.glyphs.size()) {
+            continue; // Skip characters without glyphs
+        }
+
         auto& glyph = font.glyphs[text[i]];
 
         relative.translate(spatial::vector((float)glyph.xoffset, (float)(font.point() - glyph.height - glyph.yoffset), 0.0f));

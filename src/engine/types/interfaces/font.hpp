@@ -170,6 +170,11 @@ namespace type {
             for (auto line : utilities::tokenize(text)) {
                 int length = 0;
                 for (unsigned int i = 0; i < line.length(); i++) {
+                    // Bounds check to prevent crash on missing glyphs (cast to unsigned char to avoid sign extension)
+                    unsigned char ch = static_cast<unsigned char>(line[i]);
+                    if (ch >= glyphs.size()) {
+                        continue; // Skip characters without glyphs
+                    }
                     auto& glyph = glyphs[line[i]];
                     if (i > 0) {
                         length += glyph.xadvance + (float)kern(line[i - 1], line[i]);
