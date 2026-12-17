@@ -235,17 +235,20 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         ${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/include
         ${CMAKE_CURRENT_SOURCE_DIR}/src/client/windows-client.Executable
     )
-    # Static library: consumers need the vendored libs at link time, so these
-    # are PUBLIC. The vcpkg portfile rewrites these to ${_IMPORT_PREFIX}/lib
-    # in the exported targets file after installation.
     target_link_libraries(framework PUBLIC
         opengl32
         xinput
         ws2_32
         rpcrt4
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib>
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib>
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib>
+    )
+    # Vendored libs are needed by consumers of this static library, but their
+    # absolute source-tree paths cannot be exported. The vcpkg portfile appends
+    # package-installed copies (${_IMPORT_PREFIX}/lib/*.lib) to the exported
+    # INTERFACE_LINK_LIBRARIES instead.
+    target_link_libraries(framework PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib
     )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_compile_definitions(framework PUBLIC
