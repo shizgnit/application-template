@@ -296,6 +296,9 @@ target_include_directories(framework PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/deps>
     $<INSTALL_INTERFACE:include/engine>
     $<INSTALL_INTERFACE:include>
+    # deps are installed under include/, so <gtest/gtest.h> etc. resolve
+    # from include/deps for consumers building test executables.
+    $<INSTALL_INTERFACE:include/deps>
 )
 
 set_target_properties(framework PROPERTIES LINKER_LANGUAGE CXX)
