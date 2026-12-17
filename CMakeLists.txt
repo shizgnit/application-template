@@ -223,22 +223,29 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         _UNICODE
         _CRT_SECURE_NO_WARNINGS
     )
-    target_include_directories(framework PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/sources
+    # Engine public headers include <GL/glew.h> and <AL/*.h>, so these
+    # vendored include paths must be exposed to consumers as well.
+    target_include_directories(framework PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/include>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/sources>
+        $<INSTALL_INTERFACE:include/vendor/GLEW>
+        $<INSTALL_INTERFACE:include/vendor/OpenAL>
     )
     target_include_directories(framework PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/include
         ${CMAKE_CURRENT_SOURCE_DIR}/src/client/windows-client.Executable
     )
-    target_link_libraries(framework PRIVATE
+    # Static library: consumers need the vendored libs at link time, so these
+    # are PUBLIC. The vcpkg portfile rewrites these to ${_IMPORT_PREFIX}/lib
+    # in the exported targets file after installation.
+    target_link_libraries(framework PUBLIC
         opengl32
         xinput
         ws2_32
         rpcrt4
-        ${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib
-        ${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib
-        ${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib>
     )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_compile_definitions(framework PUBLIC
@@ -326,6 +333,31 @@ install(DIRECTORY deps/ DESTINATION include/deps
 
 # Install test sources for consumers to build their own test executables
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+  # Vendored dependency headers (needed by engine public headers)
+  install(DIRECTORY packages/GLEW-static.2.1.0.3/build/native/include/
+      DESTINATION include/vendor/GLEW
+  )
+  install(DIRECTORY packages/OpenAL.Soft.1.19.1/sources/
+      DESTINATION include/vendor/OpenAL
+  )
+  # Vendored static/import libraries (framework is a static lib, so
+  # consumers must link these too) plus the OpenAL runtime DLL.
+  install(FILES
+      packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib
+      packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib
+      packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib
+      DESTINATION lib
+  )
+  install(FILES
+      packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.dll
+      DESTINATION bin
+  )
+  # Windows client entry point sources for consumers building executables
+  install(DIRECTORY src/client/windows-client.Executable/
+      DESTINATION src/client/windows-client.Executable
+      PATTERN "*.vcxproj*" EXCLUDE
+      PATTERN "packages.config" EXCLUDE
+  )
     install(FILES 
         src/client/windows-client.Tests/tests-main.cpp
         DESTINATION src/tests
