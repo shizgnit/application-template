@@ -291,7 +291,7 @@ target_include_directories(framework PUBLIC
 
 set_target_properties(framework PROPERTIES LINKER_LANGUAGE CXX)
 
-# Build a standalone test executable on Windows with Google Test support
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT VCPKG_TOOLCHAIN)
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT VCPKG_TOOLCHAIN)
         src/client/windows-client.Tests/tests-main.cpp
         ${TEST_SOURCES}
