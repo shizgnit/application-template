@@ -224,7 +224,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         _UNICODE
         _CRT_SECURE_NO_WARNINGS
     )
-    target_include_directories(framework PUBLIC
+    target_include_directories(framework PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/include
         ${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/sources
     )
@@ -366,6 +366,7 @@ install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/frameworkConfigVersion.cmake"
     DESTINATION lib/cmake/framework
 )
+
 
 
 
