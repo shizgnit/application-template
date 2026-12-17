@@ -1,24 +1,3 @@
-[submodule "deps/pugixml"]
-	path = deps/pugixml
-	url = https://github.com/zeux/pugixml.git
-[submodule "deps/picojson"]
-	path = deps/picojson
-	url = https://github.com/kazuho/picojson.git
-[submodule "deps/lodepng"]
-	path = deps/lodepng
-	url = https://github.com/lvandeve/lodepng.git
-[submodule "deps/zstream-cpp"]
-	path = deps/zstream-cpp
-	url = https://github.com/geromueller/zstream-cpp.git
-[submodule "deps/glm"]
-	path = deps/glm
-	url = https://github.com/g-truc/glm.git
-[submodule "deps/gtest"]
-	path = deps/gtest
-	url = https://github.com/shizgnit/googletest.git
 [submodule "deps/emsdk"]
 	path = deps/emsdk
 	url = https://github.com/emscripten-core/emsdk.git
-[submodule "deps/termcolor"]
-	path = deps/termcolor
-	url = https://github.com/ikalnytskyi/termcolor.git
