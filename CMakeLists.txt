@@ -241,15 +241,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         ws2_32
         rpcrt4
     )
-    # Vendored libs are needed by consumers of this static library, but their
-    # absolute source-tree paths cannot be exported. The vcpkg portfile appends
-    # package-installed copies (${_IMPORT_PREFIX}/lib/*.lib) to the exported
-    # INTERFACE_LINK_LIBRARIES instead.
-    target_link_libraries(framework PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib
-        ${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib
-        ${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib
-    )
+    # NOTE: do NOT link the vendored .lib files here, even PRIVATEly: for a
+    # static library CMake leaks private link items into the exported
+    # INTERFACE_LINK_LIBRARIES, and their absolute build-tree paths cannot be
+    # exported. Consumers get the package-installed copies instead (the vcpkg
+    # portfile appends ${_IMPORT_PREFIX}/lib/*.lib to the exported target;
+    # in-repo test executables link them explicitly below).
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_compile_definitions(framework PUBLIC
         GL_SILENCE_DEPRECATION=1
@@ -308,7 +305,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT VCPKG_TOOLCHAIN)
         src/client/windows-client.Tests/tests-main.cpp
         ${TEST_SOURCES}
     )
-    target_link_libraries(framework-tests PRIVATE framework)
+    target_link_libraries(framework-tests PRIVATE
+        framework
+        # Vendored static libs the engine needs at link time (Release builds
+        # of these link cleanly into both Debug and Release executables).
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib
+    )
     target_include_directories(framework-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
         ${CMAKE_CURRENT_SOURCE_DIR}/deps
