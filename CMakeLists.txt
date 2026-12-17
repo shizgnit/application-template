@@ -53,17 +53,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         deps/miniz-2.2.0/miniz.c
         deps/miniz-2.2.0/miniz.h
     )
-    # Google Test and test sources for Windows
-    # file(GLOB TEST_SOURCES  # Disabled for library build
-    #     deps/gtest/gtest-all.cc
-    #     src/engine/test_assets.cpp
-    #     src/engine/test_entity.cpp
-    #     src/engine/tests/test_filesystem.cpp
-    #     src/engine/tests/test_format.cpp
-    #     src/engine/tests/test_input.cpp
-    #     src/engine/tests/test_render.cpp
-    #     src/engine/tests/test_spatial.cpp
-    #     src/engine/tests/test_utilities.cpp
+    # engine.hpp instantiates the googletest platform implementation through
+    # inline factory globals in every translation unit, so the gtest runtime
+    # must be part of the library itself for consumers to link. The test
+    # sources themselves stay out of the library; test executables compile
+    # them (and may compile their own copy of gtest-all.cc instead).
+    list(APPEND DEPENDENCY_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/deps/gtest/gtest-all.cc)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     file(GLOB_RECURSE CLIENT_SOURCES
         src/client/macos-client.Executable/*.m
