@@ -225,11 +225,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         _CRT_SECURE_NO_WARNINGS
     )
     target_include_directories(framework PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/GLEW-static.2.1.0.3/build/native/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/OpenAL.Soft.1.19.1/sources
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/sources
     )
     target_include_directories(framework PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/zlib_native.1.2.11/build/native/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/include
         ${CMAKE_CURRENT_SOURCE_DIR}/src/client/windows-client.Executable
     )
     target_link_libraries(framework PRIVATE
@@ -237,9 +237,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         xinput
         ws2_32
         rpcrt4
-        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib
-        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib
-        ${CMAKE_CURRENT_SOURCE_DIR}/../packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/OpenAL.Soft.1.19.1/runtimes/win-x64/native/OpenAL32.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/zlib_native.1.2.11/build/native/lib/x64/Release/zlib.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/packages/GLEW-static.2.1.0.3/build/native/lib/x64/Release/glew32s.lib
     )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_compile_definitions(framework PUBLIC
@@ -307,5 +307,57 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     )
 endif()
 
-# Install rules (optional)
-# install(TARGETS framework DESTINATION lib)
+# Install rules for library distribution
+install(TARGETS framework
+    EXPORT frameworkTargets
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+    RUNTIME DESTINATION bin
+)
+
+install(DIRECTORY src/engine/ DESTINATION include/engine)
+install(DIRECTORY deps/ DESTINATION include/deps
+    PATTERN "emsdk" EXCLUDE
+    PATTERN ".git" EXCLUDE
+)
+
+# Install test sources for consumers to build their own test executables
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    install(FILES 
+        src/client/windows-client.Tests/tests-main.cpp
+        DESTINATION src/tests
+    )
+    install(DIRECTORY src/engine/tests/ DESTINATION src/tests/engine)
+    install(FILES
+        src/engine/test_assets.cpp
+        src/engine/test_entity.cpp
+        DESTINATION src/tests/engine
+    )
+    install(DIRECTORY tests/data/ DESTINATION tests/data)
+endif()
+
+# Export CMake config for find_package()
+include(CMakePackageConfigHelpers)
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/frameworkConfigVersion.cmake"
+    VERSION 1.0.0
+    COMPATIBILITY SameMajorVersion
+)
+
+install(EXPORT frameworkTargets
+    FILE frameworkTargets.cmake
+    NAMESPACE framework::
+    DESTINATION lib/cmake/framework
+)
+
+configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/frameworkConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/frameworkConfig.cmake"
+    INSTALL_DESTINATION lib/cmake/framework
+)
+
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/frameworkConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/frameworkConfigVersion.cmake"
+    DESTINATION lib/cmake/framework
+)
