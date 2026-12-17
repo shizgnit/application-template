@@ -64,7 +64,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     #     src/engine/tests/test_render.cpp
     #     src/engine/tests/test_spatial.cpp
     #     src/engine/tests/test_utilities.cpp
-    )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     file(GLOB_RECURSE CLIENT_SOURCES
         src/client/macos-client.Executable/*.m
