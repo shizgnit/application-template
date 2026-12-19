@@ -212,11 +212,6 @@ namespace implementation {
 
             std::map<unsigned int, fbo> fbos;
 
-            // Dedicated readback buffer for the picking FBO. The base class
-            // `pixels` buffer belongs to the back buffer (capture() reads
-            // it), so the picking collector must not share it.
-            std::vector<unsigned char> picking_pixels;
-
             int offset_vector = 0;
             int offset_matrix = 0;
         };

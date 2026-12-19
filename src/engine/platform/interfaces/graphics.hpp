@@ -146,10 +146,15 @@ namespace platform {
         spatial::matrix perspective;
 
         std::vector<unsigned char> pixels;
+        /// Readback buffer for the picking FBO (mouse picking decodes
+        /// instance ids from here; `pixels` belongs to the back buffer).
+        std::vector<unsigned char> picking_pixels;
         float latency = 1.0;
 
         /// Access the color buffer readback for testing/validation.
         const std::vector<unsigned char>& color_buffer() const { return pixels; }
+        /// Access the picking FBO readback for instance-id decoding.
+        const std::vector<unsigned char>& picking_buffer() const { return picking_pixels; }
         int buffer_width() const { return display_width; }
         int buffer_height() const { return display_height; }
 
