@@ -3,6 +3,7 @@
 #if defined __PLATFORM_SUPPORTS_GOOGLETEST
 
 #include <gtest/gtest.h>
+#include <fstream>
 
 // Render buffer capture and validation tests.
 //
@@ -13,12 +14,45 @@
 
 namespace {
 
+    // Persistent folder for review artifacts; relative to the test working directory.
+    const char* const capture_dir = "render-test-captures";
+
     // Read a pixel from the graphics color buffer (RGBA, bottom-up from glReadPixels).
     unsigned char buffer_pixel(int x, int y, int channel) {
         const auto& buf = graphics->color_buffer();
         int w = graphics->buffer_width();
         int index = (y * w + x) * 4 + channel;
         return (unsigned char)buf[index];
+    }
+
+    // Write the current color buffer to disk as a review artifact.
+    // The glReadPixels buffer is bottom-up, so rows are flipped to the
+    // top-down layout expected by image viewers.
+    bool save_capture(const std::string& name) {
+        filesystem->mkdir(capture_dir);
+        const auto& buf = graphics->color_buffer();
+        if (buf.empty()) {
+            return false;
+        }
+        int w = graphics->buffer_width();
+        int h = graphics->buffer_height();
+        std::vector<unsigned char> flipped(buf.size());
+        size_t row = (size_t)w * 4;
+        for (int y = 0; y < h; y++) {
+            memcpy(&flipped[(size_t)y * row], &buf[(size_t)(h - 1 - y) * row], row);
+        }
+        std::string path = utilities::string() << capture_dir << "/" << name;
+        // Force truecolor+alpha output: lodepng's default auto_convert would
+        // shrink flat-color images to palette/grayscale variants.
+        lodepng::State state;
+        state.encoder.auto_convert = 0;
+        std::vector<unsigned char> encoded;
+        if (lodepng::encode(encoded, flipped, (unsigned)w, (unsigned)h, state) != 0) {
+            return false;
+        }
+        std::ofstream file(path, std::ios::binary);
+        file.write((const char*)encoded.data(), (std::streamsize)encoded.size());
+        return file.good();
     }
 
     // Compile a flat-color fragment shader program for test geometry.
@@ -56,6 +90,7 @@ TEST(RenderTest, ClearToBlack) {
 
     const auto& buf = graphics->color_buffer();
     ASSERT_FALSE(buf.empty()) << "Color buffer not populated after target release";
+    EXPECT_TRUE(save_capture("01-clear-to-black.png")) << "Failed to save review capture";
 
     int non_black = 0;
     for (size_t i = 0; i + 2 < buf.size(); i += 4) {
@@ -82,6 +117,7 @@ TEST(RenderTest, DrawQuad) {
 
     const auto& buf = graphics->color_buffer();
     ASSERT_FALSE(buf.empty()) << "Color buffer not populated";
+    EXPECT_TRUE(save_capture("02-draw-quad.png")) << "Failed to save review capture";
 
     // The red quad must actually appear in the color buffer.
     int w = graphics->buffer_width();
@@ -139,6 +175,7 @@ TEST(RenderTest, MultipleObjects) {
 
     const auto& buf = graphics->color_buffer();
     ASSERT_FALSE(buf.empty()) << "Color buffer not populated";
+    EXPECT_TRUE(save_capture("03-multiple-objects.png")) << "Failed to save review capture";
 
     int green = 0;
     for (size_t i = 0; i + 2 < buf.size(); i += 4) {
@@ -171,6 +208,17 @@ TEST(RenderTest, CaptureWithDimensions) {
     EXPECT_EQ((int)buf2.size(), 256 * 256 * 4);
     EXPECT_EQ(graphics->buffer_width(), 256);
     EXPECT_EQ(graphics->buffer_height(), 256);
+
+    // Render at the new size so the review artifact shows real content.
+    type::program program;
+    ASSERT_TRUE(compile_solid_program(program, "0.0, 0.0, 1.0"));
+    type::object quad(spatial::quad(128, 128));
+    {
+        auto scoped = graphics->target(graphics->back);
+        graphics->clear();
+        graphics->draw(quad, program, graphics->ortho);
+    }
+    EXPECT_TRUE(save_capture("04-dimensions-256.png")) << "Failed to save review capture";
 
     // Restore
     graphics->dimensions(original_width, original_height);
