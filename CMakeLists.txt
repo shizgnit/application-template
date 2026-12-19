@@ -96,6 +96,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         src/engine/tests/test_format.cpp
         src/engine/tests/test_input.cpp
         src/engine/tests/test_render.cpp
+        src/engine/tests/test_render_extended.cpp
         src/engine/tests/test_spatial.cpp
         src/engine/tests/test_utilities.cpp
     )
@@ -162,6 +163,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         src/engine/tests/test_format.cpp
         src/engine/tests/test_input.cpp
         src/engine/tests/test_render.cpp
+        src/engine/tests/test_render_extended.cpp
         src/engine/tests/test_spatial.cpp
         src/engine/tests/test_utilities.cpp
     )
@@ -307,6 +309,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT VCPKG_TOOLCHAIN)
         src/engine/tests/test_format.cpp
         src/engine/tests/test_input.cpp
         src/engine/tests/test_render.cpp
+        src/engine/tests/test_render_extended.cpp
         src/engine/tests/test_spatial.cpp
         src/engine/tests/test_utilities.cpp
     )
