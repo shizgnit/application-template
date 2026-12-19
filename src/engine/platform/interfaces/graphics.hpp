@@ -148,6 +148,11 @@ namespace platform {
         std::vector<unsigned char> pixels;
         float latency = 1.0;
 
+        /// Access the color buffer readback for testing/validation.
+        const std::vector<unsigned char>& color_buffer() const { return pixels; }
+        int buffer_width() const { return display_width; }
+        int buffer_height() const { return display_height; }
+
         spatial::matrix::type_t parameter(int index) {
             int col = index / 4;
             int row = index % 4;

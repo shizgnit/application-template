@@ -95,6 +95,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         src/engine/tests/test_filesystem.cpp
         src/engine/tests/test_format.cpp
         src/engine/tests/test_input.cpp
+        src/engine/tests/test_render.cpp
         src/engine/tests/test_spatial.cpp
         src/engine/tests/test_utilities.cpp
     )
@@ -160,6 +161,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         src/engine/tests/test_filesystem.cpp
         src/engine/tests/test_format.cpp
         src/engine/tests/test_input.cpp
+        src/engine/tests/test_render.cpp
         src/engine/tests/test_spatial.cpp
         src/engine/tests/test_utilities.cpp
     )
@@ -296,6 +298,18 @@ target_include_directories(framework PUBLIC
 set_target_properties(framework PROPERTIES LINKER_LANGUAGE CXX)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT VCPKG_TOOLCHAIN)
+    # Google Test and test sources for Windows
+    file(GLOB TEST_SOURCES
+        deps/gtest/gtest-all.cc
+        src/engine/test_assets.cpp
+        src/engine/test_entity.cpp
+        src/engine/tests/test_filesystem.cpp
+        src/engine/tests/test_format.cpp
+        src/engine/tests/test_input.cpp
+        src/engine/tests/test_render.cpp
+        src/engine/tests/test_spatial.cpp
+        src/engine/tests/test_utilities.cpp
+    )
     add_executable(framework-tests
         src/client/windows-client.Tests/tests-main.cpp
         ${TEST_SOURCES}

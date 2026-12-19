@@ -228,8 +228,10 @@ void implementation::opengl::graphics::dimensions(int width, int height, float f
         picking.texture.color->create(display_width, display_height, 0, 0, 0, 0);
         picking.xy_projection(0, 0, display_width, display_height, false, true);
         compile(picking);
-        pixels.resize(display_width * display_height * 4, 0);
-        fbos[picking.instance].init(picking, this, false, pixels.data());
+        // Picking reads back into its own buffer; `pixels` is reserved for
+        // the back buffer so capture() always reflects the displayed frame.
+        picking_pixels.resize(display_width * display_height * 4, 0);
+        fbos[picking.instance].init(picking, this, false, picking_pixels.data());
     }
     
     // Setup the back buffer
@@ -568,13 +570,13 @@ bool implementation::opengl::graphics::compile(type::object& object) {
         GL_TEST(glBindBuffer(GL_ARRAY_BUFFER, object.resource->context));
         GL_TEST(glBufferData(GL_ARRAY_BUFFER, sizeof(spatial::vertex) * object.vertices.size(), object.vertices.data(), GL_DYNAMIC_DRAW));
         
-        if(shader->a_Vertex > 0) GL_TEST(glVertexAttribPointer(shader->a_Vertex, 4, GL_FLOAT, GL_FALSE, sizeof(spatial::vertex), BUFFER_OFFSET(offset_vector)));
-        if(shader->a_Texture > 0) GL_TEST(glVertexAttribPointer(shader->a_Texture, 4, GL_FLOAT, GL_FALSE, sizeof(spatial::vertex), BUFFER_OFFSET(sizeof(spatial::vector) + offset_vector)));
-        if(shader->a_Normal > 0) GL_TEST(glVertexAttribPointer(shader->a_Normal, 4, GL_FLOAT, GL_TRUE, sizeof(spatial::vertex), BUFFER_OFFSET((sizeof(spatial::vector) * 2) + offset_vector)));
+        if(shader->a_Vertex >= 0) GL_TEST(glVertexAttribPointer(shader->a_Vertex, 4, GL_FLOAT, GL_FALSE, sizeof(spatial::vertex), BUFFER_OFFSET(offset_vector)));
+        if(shader->a_Texture >= 0) GL_TEST(glVertexAttribPointer(shader->a_Texture, 4, GL_FLOAT, GL_FALSE, sizeof(spatial::vertex), BUFFER_OFFSET(sizeof(spatial::vector) + offset_vector)));
+        if(shader->a_Normal >= 0) GL_TEST(glVertexAttribPointer(shader->a_Normal, 4, GL_FLOAT, GL_TRUE, sizeof(spatial::vertex), BUFFER_OFFSET((sizeof(spatial::vector) * 2) + offset_vector)));
 
-        if(shader->a_Vertex > 0) GL_TEST(glEnableVertexAttribArray(shader->a_Vertex));
-        if(shader->a_Texture > 0) GL_TEST(glEnableVertexAttribArray(shader->a_Texture));
-        if(shader->a_Normal > 0) GL_TEST(glEnableVertexAttribArray(shader->a_Normal));
+        if(shader->a_Vertex >= 0) GL_TEST(glEnableVertexAttribArray(shader->a_Vertex));
+        if(shader->a_Texture >= 0) GL_TEST(glEnableVertexAttribArray(shader->a_Texture));
+        if(shader->a_Normal >= 0) GL_TEST(glEnableVertexAttribArray(shader->a_Normal));
         
         object.compiled(true);
     }

@@ -62,7 +62,7 @@ namespace format {
 
             std::vector<unsigned char> png;
             std::vector<unsigned char> raster;
-            unsigned width, height;
+            unsigned width = 0, height = 0;
 
             /// load from input
             png.resize(size);
@@ -71,7 +71,10 @@ namespace format {
             /// decode
             lodepng::State state;
             auto error = lodepng::decode(raster, width, height, state, png);
-            if (error) {}
+            if (error != 0 || width == 0 || height == 0) {
+                assets->release();
+                return instance;
+            }
 
             /// interpret the info
             auto color = state.info_png.color;
