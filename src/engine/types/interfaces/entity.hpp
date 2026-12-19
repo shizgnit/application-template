@@ -156,15 +156,55 @@ namespace type {
                 flags.content.resize(capacity);
                 positions.content.resize(capacity);
                 for (int i = 0; i < capacity; i++) {
-                    available.push_back({ ++id, std::make_shared<instance>(id, this, props, i) });
+                    available.push_back({ ++id, std::make_shared<instance>(id, this, properties::instance(), i) });
+                }
+            }
+            // drop pool entries for instances that are still live (a released instance stays
+            // live until its animation terminates), then grow the pool when there aren't
+            // enough free slots - otherwise we would hand back an existing instance and
+            // silently overwrite it
+            for (auto i = available.begin(); i != available.end(); ) {
+                if (instances.find(i->first) != instances.end()) {
+                    i = available.erase(i);
+                }
+                else {
+                    ++i;
+                }
+            }
+            if (available.size() < (size_t)count) {
+                size_t next = 0;
+                for (auto& entry : instances) {
+                    if (entry.second->index + 1 > next) {
+                        next = entry.second->index + 1;
+                    }
+                }
+                for (auto& entry : available) {
+                    if (entry.second->index + 1 > next) {
+                        next = entry.second->index + 1;
+                    }
+                }
+                size_t needed = (size_t)count - available.size();
+                offsets.content.resize((next + needed) * 2);
+                identifiers.content.resize(next + needed);
+                flags.content.resize(next + needed);
+                positions.content.resize(next + needed);
+                for (size_t i = 0; i < needed; i++) {
+                    available.push_back({ ++id, std::make_shared<instance>(id, this, properties::instance(), next + i) });
                 }
             }
             instance_t last = 0;
-            for(int i = 0; i < count && available.size(); i++) {
+            for(int i = 0; i < count; i++) {
                 auto instance = available.front();
+                available.pop_front();
+                // every instance carries its own properties and starts from a clean state,
+                // matching the semantics of the old allocate()/define() pair
+                (properties&)*instance.second = props;
+                instance.second->rigging = NULL;
+                instance.second->path.clear();
+                instance.second->flags = 0;
+                instance.second->dirty = true;
                 instances.insert({ instance.first, instance.second });
                 last = instance.first;
-                available.pop_front();
             }
             return getInstance(last);
         }
