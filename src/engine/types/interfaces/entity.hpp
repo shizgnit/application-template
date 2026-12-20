@@ -269,7 +269,7 @@ namespace type {
                     auto position = instance.second->path.begin()->get();
                     if (instance.second->rigging) {
                         instance.second->rigging->adjust(position, position.eye);
-                    } 
+                    }
                     else {
                         instance.second->position.reposition(position.eye);
                         if (position.translation.active) {
@@ -281,8 +281,11 @@ namespace type {
                         instance.second->position.alpha = position.alpha;
                         instance.second->flags &= 0xFF;
                         instance.second->flags |= (unsigned int)(255.0 * position.alpha) << 24;
-                        instance.second->update();
                     }
+                    // mark dirty in both branches: compile() only re-uploads dirty
+                    // instances, and the rigging path moves positions through bone
+                    // associations instead of a direct reposition() call
+                    instance.second->update();
                     if (instance.second->path.begin()->finished) {
                         if (instance.second->path.begin()->terminator) {
                             cleanup.push_back(instance.second->id);
