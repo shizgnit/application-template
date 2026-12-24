@@ -189,7 +189,7 @@ void implementation::opengl::graphics::dimensions(int width, int height, float f
     {
         fbos[depth.instance].deinit();
         depth = spatial::quad(display_width, display_height);
-        depth.texture.color = &assets->get<type::image>("depth");
+        depth.texture.color = assets->reference<type::image>("depth");
         depth.texture.color->create(display_width, display_height, 0, 0, 0, 0);
         //depth.texture.depth = true;
         depth.xy_projection(0, 0, display_width, display_height, false, true);
@@ -202,7 +202,7 @@ void implementation::opengl::graphics::dimensions(int width, int height, float f
         fbos[color.instance].deinit();
         release(color);
         color = spatial::quad(display_width, display_height);
-        color.texture.color = &assets->get<type::image>("color");
+        color.texture.color = assets->reference<type::image>("color");
         color.texture.color->create(display_width, display_height, 0, 0, 0, 0);
         color.xy_projection(0, 0, display_width, display_height, false, true);
         compile(color);
@@ -213,7 +213,7 @@ void implementation::opengl::graphics::dimensions(int width, int height, float f
     {
         fbos[blur.instance].deinit();
         blur = spatial::quad(display_width * scale, display_height * scale);
-        blur.texture.color = &assets->get<type::image>("blur");
+        blur.texture.color = assets->reference<type::image>("blur");
         blur.texture.color->create(display_width * scale, display_height * scale, 0, 0, 0, 0);
         blur.xy_projection(0, 0, display_width * scale, display_height * scale, false, true);
         compile(blur);
@@ -224,7 +224,7 @@ void implementation::opengl::graphics::dimensions(int width, int height, float f
     {
         fbos[picking.instance].deinit();
         picking = spatial::quad(display_width, display_height);
-        picking.texture.color = &assets->get<type::image>("picking");
+        picking.texture.color = assets->reference<type::image>("picking");
         picking.texture.color->create(display_width, display_height, 0, 0, 0, 0);
         picking.xy_projection(0, 0, display_width, display_height, false, true);
         compile(picking);
@@ -238,7 +238,7 @@ void implementation::opengl::graphics::dimensions(int width, int height, float f
     {
         fbos[back.instance].deinit();
         back = spatial::quad(display_width, display_height);
-        back.texture.color = &assets->get<type::image>("back");
+        back.texture.color = assets->reference<type::image>("back");
         back.texture.color->create(display_width, display_height, 0, 0, 0, 0);
         back.xy_projection(0, 0, display_width, display_height, false, true);
         compile(back);
@@ -278,7 +278,7 @@ void implementation::opengl::graphics::init(void) {
     // Setup the ray used for drawing normals
     trace->debug() << "Creating Ray Primitive...";
     ray = spatial::ray(spatial::vector(0.0, 0.0, 0.0), spatial::vector(2.0, 0.0, 0.0));
-    ray.texture.color = &assets->get<type::image>("ray");
+    ray.texture.color = assets->reference<type::image>("ray");
     ray.texture.color->create(1, 1, 255, 255, 255, 255);
     ray.xy_projection(0, 0, 1, 1);
     compile(ray);
@@ -287,7 +287,7 @@ void implementation::opengl::graphics::init(void) {
     trace->debug() << "Creating Shadow Map Primitive...";
     shadow = spatial::quad(256, 256);
     trace->debug() << "Creating Shadow Map Texture...";
-    shadow.texture.color = &assets->get<type::image>("shadowmap");
+    shadow.texture.color = assets->reference<type::image>("shadowmap");
     trace->debug() << "Allocating Shadow Map Texture...";
     shadow.texture.color->create(4096, 4096, 0, 0, 0, 0);
     //shadow.texture.depth = true;

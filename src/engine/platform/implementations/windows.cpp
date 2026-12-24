@@ -475,10 +475,13 @@ void start_server(implementation::windows::network::server* reference) {
     int clientAddrSize = sizeof(clientAddr);
     while ((client = accept(server, (SOCKADDR*)&clientAddr, &clientAddrSize)) != INVALID_SOCKET)
     {
-        auto instantiated = (implementation::windows::network::client *)reference->add("something", new implementation::windows::network::client());
+        auto instantiated = reference->add("something", std::make_shared<implementation::windows::network::client>());
         instantiated->connection = client;
         instantiated->parent = reference;
-        instantiated->thread = std::thread(start_client, instantiated);
+        // Keep the client alive for the lifetime of its detached thread even
+        // if the server removes it from the map.
+        auto owned = instantiated;
+        instantiated->thread = std::thread([owned, raw = instantiated.get()]() { start_client(raw); });
         instantiated->thread.detach();
     }
 }

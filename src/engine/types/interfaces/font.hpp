@@ -61,7 +61,7 @@ namespace type {
             type_t amount;
         };
 
-        std::vector<image> pages;
+        std::vector<std::shared_ptr<image>> pages;
         std::vector<glyph> glyphs;
         std::vector<kerning> kernings;
 
@@ -94,7 +94,7 @@ namespace type {
             glyphs.resize(ref.glyphs.size());
             for(int i=0; i<ref.glyphs.size(); i++) {
                 glyphs[i] = ref.glyphs[i];
-                glyphs[i].quad.texture.color = &pages[glyphs[i].page];
+                glyphs[i].quad.texture.color = pages[glyphs[i].page];
             }
             
             kernings.resize(ref.kernings.size());

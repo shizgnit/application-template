@@ -559,7 +559,7 @@ std::string implementation::universal::assets::load(platform::assets* assets, co
             assets->retrieve(path + ext) >> format::parser::obj >> object;
         }
         else if (ext == ".png") {
-            object.texture.color = &assets->get<type::image>(cache);
+            object.texture.color = assets->reference<type::image>(cache);
             assets->retrieve(path + ext) >> format::parser::png >> *object.texture.color;
             object = spatial::quad(object.texture.color->properties.width, object.texture.color->properties.height);
             object.name = path;
@@ -622,7 +622,7 @@ std::string implementation::universal::assets::load(platform::assets* assets, co
                 auto cache = path + "/" + icon_name;
                 auto& icon = assets->get<type::object>(cache);
                 entity.object->icon = &icon;
-                icon.texture.color = &assets->get<type::image>(cache);
+                icon.texture.color = assets->reference<type::image>(cache);
                 assets->retrieve(cache) >> format::parser::png >> icon.texture.color;
                 icon = spatial::quad(icon.texture.color->properties.width, icon.texture.color->properties.height);
                 icon.xy_projection(0, 0, icon.texture.color->properties.width, icon.texture.color->properties.height);

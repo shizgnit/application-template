@@ -106,12 +106,14 @@ namespace format {
                     int index = page.node().attribute("id").as_int();
                     auto file = page.node().attribute("file").value();
 
-                    type::image texture;
-                    assets->retrieve(file) >> format::parser::png >> texture;
+                    auto texture = std::make_shared<type::image>();
+                    assets->retrieve(file) >> format::parser::png >> *texture;
 
                     // Bounds check to prevent crash on out-of-range page indices
                     if (index >= 0) {
-                        instance.pages.resize(index + 1);
+                        if ((int)instance.pages.size() <= index) {
+                            instance.pages.resize(index + 1);
+                        }
                         instance.pages[index] = texture;
                     }
                 }
@@ -133,7 +135,7 @@ namespace format {
                     details.channel = character.node().attribute("chnl").as_int();
 
                     details.quad = spatial::quad(details.width, details.height);
-                    details.quad.texture.color = &instance.pages[details.page];
+                    details.quad.texture.color = instance.pages[details.page];
                     details.quad.xy_projection(details.x, details.y, details.width, details.height);
 
                     //details.quad.id = character.node().attribute("id").value();

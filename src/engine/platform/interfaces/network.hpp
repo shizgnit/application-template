@@ -93,7 +93,7 @@ namespace platform {
 
             std::thread thread;
 
-            client* add(const std::string& address, client* instance) {
+            std::shared_ptr<client> add(const std::string& address, std::shared_ptr<client> instance) {
                 connection.lock();
                 clients[address] = instance; // instantiated in the derived class
                 connection.unlock();
@@ -102,10 +102,7 @@ namespace platform {
 
             void remove(const std::string& address) {
                 connection.lock();
-                if (clients.find(address) != clients.end()) {
-                    delete clients[address];
-                    clients.erase(address);
-                }
+                clients.erase(address);
                 connection.unlock();
             }
 
@@ -119,7 +116,7 @@ namespace platform {
 
             std::mutex connection;
 
-            std::map<std::string, client*> clients;
+            std::map<std::string, std::shared_ptr<client>> clients;
         };
     };
 }

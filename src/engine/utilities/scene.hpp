@@ -102,7 +102,7 @@ public:
     /// Scene management methods
     /// </summary>
 
-    void add(std::string name, handler* instance);
+    void add(std::string name, std::shared_ptr<handler> instance);
     bool load(std::string name);
     bool toggle(std::string name);
     bool isactive(std::string name);
@@ -112,7 +112,7 @@ public:
     void run();
     void draw();
 
-    std::map<std::string, handler*> current();
+    std::map<std::string, std::shared_ptr<handler>> current();
 
     /// <summary>
     /// Event propagation to the active scenes, note that these have no inherent meaing.
@@ -133,8 +133,8 @@ public:
 
     void dimensions(int width, int height);
 
-    std::map<std::string, handler*> scenes;
-    std::map<std::string, handler*> active;
+    std::map<std::string, std::shared_ptr<handler>> scenes;
+    std::map<std::string, std::shared_ptr<handler>> active;
 
     std::mutex lock;
 

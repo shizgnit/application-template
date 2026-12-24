@@ -363,7 +363,7 @@ bool stage::scene::persistence::read() {
 }
 
 
-void stage::scene::add(std::string name, handler* instance) {
+void stage::scene::add(std::string name, std::shared_ptr<handler> instance) {
     std::lock_guard<std::mutex> scoped(lock);
     scenes[name] = instance;
 }
@@ -462,7 +462,7 @@ void stage::scene::run() {
     }
 }
 
-std::map<std::string, stage::scene::handler*> stage::scene::current() {
+std::map<std::string, std::shared_ptr<stage::scene::handler>> stage::scene::current() {
     return active;
 }
 

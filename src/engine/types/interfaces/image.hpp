@@ -61,6 +61,14 @@ namespace type {
             return *instance;
         }
 
+        friend type::image& operator>>(type::image& input, std::shared_ptr<type::image>& instance) {
+            if (instance == nullptr) {
+                instance = std::make_shared<type::image>();
+            }
+            *instance = input;
+            return *instance;
+        }
+
         friend type::image& operator>>(type::image& input, type::image& instance) {
             instance = input;
             return instance;

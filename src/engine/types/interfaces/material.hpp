@@ -31,15 +31,6 @@ namespace type {
 
     class material : virtual public type::info {
     public:
-        /* TODO: the pointers may be reused... fix this
-        ~material() {
-            if (color) {
-                delete color;
-                color = NULL;
-            }
-        }
-        */
-
         float ambient[4];
         float diffuse[4];
         float specular[4];
@@ -49,21 +40,28 @@ namespace type {
         float opacity;
         float illumination;
 
-        type::image* normal = NULL;
-        type::image* color = NULL;
-        type::image* blur = NULL;
+        // May be owned (lazily created here) or shared with the asset cache
+        // via assets::reference(); either way lifetime is managed.
+        std::shared_ptr<type::image> normal = NULL;
+        std::shared_ptr<type::image> color = NULL;
+        std::shared_ptr<type::image> blur = NULL;
 
         bool depth = false;
 
         operator type::image* () {
             if (color == NULL) {
-                color = new type::image;
+                color = std::make_shared<type::image>();
             }
-            return color;
+            return color.get();
         }
 
         void create(int width, int height, char r, char g, char b, char a) {
-            color = new type::image;
+            // Reuse the existing image when present: the pointer may be
+            // shared with the asset cache, so replacing it would either
+            // leak or invalidate other holders.
+            if (color == NULL) {
+                color = std::make_shared<type::image>();
+            }
             color->create(width, height, r, g, b, a);
             compiled(false);
         }

@@ -120,26 +120,26 @@ namespace {
 
 TEST(RenderExtendedTest, TextureSampling) {
     // Create a 4x4 checkerboard texture.
-    type::image texture;
-    texture.create(4, 4, 0, 0, 0, 255); // Start with black
+    auto texture = std::make_shared<type::image>();
+    texture->create(4, 4, 0, 0, 0, 255); // Start with black
     for (int y = 0; y < 4; y++) {
         for (int x = 0; x < 4; x++) {
             int index = (y * 4 + x) * 4;
             bool white = ((x + y) % 2) == 0;
-            texture.raster[index + 0] = white ? 255 : 0;
-            texture.raster[index + 1] = white ? 255 : 0;
-            texture.raster[index + 2] = white ? 255 : 0;
-            texture.raster[index + 3] = 255;
+            texture->raster[index + 0] = white ? 255 : 0;
+            texture->raster[index + 1] = white ? 255 : 0;
+            texture->raster[index + 2] = white ? 255 : 0;
+            texture->raster[index + 3] = 255;
         }
     }
-    texture.compiled(true);
+    texture->compiled(true);
 
     type::program program;
     ASSERT_TRUE(compile_textured_program(program));
 
     // Create a quad with UV coordinates and assign the texture.
     type::object quad(spatial::quad(64, 64));
-    quad.texture.color = &texture;
+    quad.texture.color = texture;
     
     // Set up UV coordinates for the quad vertices.
     for (size_t i = 0; i < quad.vertices.size(); i++) {

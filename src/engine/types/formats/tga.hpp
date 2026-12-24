@@ -90,8 +90,8 @@ namespace format {
 
             // get the raster data to parse
             off_t data = size - input.tellg();
-            unsigned char* raster = new unsigned char[data];
-            input.read((char *)raster, data);
+            std::vector<unsigned char> raster(data);
+            input.read((char *)raster.data(), data);
 
             // parse the raster data
             unsigned char order = (instance.properties.descriptor & 0x30) >> 4;
@@ -101,12 +101,12 @@ namespace format {
             unsigned int pixel_count = instance.properties.width * instance.properties.height;
             unsigned int allocation = pixel_count * (Bpp);
 
-            unsigned char* temporary = new unsigned char[allocation];
+            std::vector<unsigned char> temporary(allocation);
 
             if (instance.properties.type == 9 || instance.properties.type == 10) {
                 unsigned int target = 0;
                 unsigned int source = 0;
-                unsigned char* pixel = new unsigned char[Bpp];
+                std::vector<unsigned char> pixel(Bpp);
                 while (target < allocation) {
                     if (target >= 766000) {
                         target = target;
@@ -114,41 +114,37 @@ namespace format {
                     byte = raster[source++];
                     unsigned int count = (byte & 0x7F) + 1;
                     if (byte & 0x80) {
-                        memcpy(pixel, raster + source, Bpp);
+                        memcpy(pixel.data(), raster.data() + source, Bpp);
                         source += Bpp;
                         for (unsigned int i = 0; i < count; i++) {
-                            memcpy(temporary + target, pixel, Bpp);
+                            memcpy(temporary.data() + target, pixel.data(), Bpp);
                             target += Bpp;
                         }
                     }
                     else {
                         unsigned int size = count * Bpp;
-                        memcpy(temporary + target, raster + source, size);
+                        memcpy(temporary.data() + target, raster.data() + source, size);
                         target += size;
                         source += size;
                     }
                 }
-                delete[] pixel;
             }
             else {
-                memcpy(temporary, raster, allocation);
+                memcpy(temporary.data(), raster.data(), allocation);
             }
 
-            // normalize data orientation
-            unsigned char* normalization = NULL;
+            // normalize data orientation (flip into a fresh buffer, then swap
+            // so `temporary` always holds the normalized-orientation data)
             if (instance.properties.descriptor & 0x20) {
-                normalization = new unsigned char[allocation];
+                std::vector<unsigned char> normalization(allocation);
                 unsigned int back = allocation;
                 for (unsigned int i = 0; i < allocation; i++) {
                     normalization[--back] = temporary[i];
                 }
-                delete[](temporary);
-            }
-            else {
-                normalization = temporary;
+                temporary.swap(normalization);
             }
 
-            unsigned char* normalized = new unsigned char[pixel_count * 4];
+            std::vector<unsigned char> normalized(pixel_count * 4);
 
             unsigned char* target;
             unsigned char* source;
@@ -156,8 +152,8 @@ namespace format {
                 for (unsigned int x = 0; x < instance.properties.width; x++) {
                     //        target = final + (y * instance.properties.width * 4) + ((instance.properties.width - x) * 4);
                     //        target = final + ((instance.properties.height - y - 1) * instance.properties.width * 4) + (x * 4);
-                    target = normalized + (y * instance.properties.width * 4) + (x * 4);
-                    source = normalization + (y * instance.properties.width * Bpp) + (x * Bpp);
+                    target = normalized.data() + (y * instance.properties.width * 4) + (x * 4);
+                    source = temporary.data() + (y * instance.properties.width * Bpp) + (x * Bpp);
                     target[0] = source[2];
                     target[1] = source[1];
                     target[2] = source[0];
@@ -165,12 +161,8 @@ namespace format {
                 }
             }
 
-            delete[] normalization;
-
             instance.raster.resize(allocation);
-            memcpy(instance.raster.data(), normalized, allocation);
-
-            delete[] normalized;
+            memcpy(instance.raster.data(), normalized.data(), allocation);
 
             // Done parsing the incoming asset
             assets->release();
