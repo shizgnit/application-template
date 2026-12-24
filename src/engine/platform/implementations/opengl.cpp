@@ -82,6 +82,20 @@ bool implementation::opengl::fbo::init(type::object& object, platform::graphics 
 
     parent = ref;
 
+    // The GL texture backing this object's raster may not exist yet (e.g. the
+    // object was just created as an offscreen render target). Upload it now so
+    // the framebuffer attachment below is valid; glFramebufferTexture2D with a
+    // zero name would leave an incomplete attachment and later reads would fault.
+    if (object.texture.color->resource == NULL || object.texture.color->resource->context == 0) {
+        if (parent != NULL) {
+            parent->compile(object.texture);
+        }
+    }
+    if (object.texture.color->resource == NULL || object.texture.color->resource->context == 0) {
+        GL_REPORT_ERROR("fbo::init", "object texture has no GL resource");
+        return false;
+    }
+
     GL_TEST(glGenFramebuffers(1, &context.frame));
     GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, context.frame));
     GL_TEST(glFramebufferTexture2D(GL_FRAMEBUFFER, allocation, GL_TEXTURE_2D, object.texture.color->resource->context, 0));
@@ -154,7 +168,7 @@ void implementation::opengl::fbo::disable() {
         }
 #endif
     }
-    if (!target->texture.depth) {
+    if (!target->texture.depth && target->texture.color->resource != NULL && target->texture.color->resource->context) {
         GL_TEST(glBindTexture(GL_TEXTURE_2D, target->texture.color->resource->context));
         GL_TEST(glGenerateMipmap(GL_TEXTURE_2D));
         GL_TEST(glBindTexture(GL_TEXTURE_2D, 0));
@@ -884,7 +898,12 @@ void implementation::opengl::graphics::draw(std::string text, type::font& font, 
 
 void implementation::opengl::graphics::ontarget(type::object& object) {
     if (fbos.find(object.instance) == fbos.end()) {
-        fbos[object.instance].init(object, this, object.depth, object.pixels.size() ? object.pixels.data() : NULL);
+        if (fbos[object.instance].init(object, this, object.depth, object.pixels.size() ? object.pixels.data() : NULL) == false) {
+            // No valid GL resource for this object's texture; leave the target
+            // stack untouched so untarget() does not pop a frame we never pushed.
+            fbos.erase(object.instance);
+            return;
+        }
     }
     fbos[object.instance].enable();
     target.push_back(&object);
@@ -901,8 +920,15 @@ void implementation::opengl::graphics::untarget() {
 bool implementation::opengl::graphics::readback(type::object& object) {
     TRACE_SCOPE;
 
-    if (object.texture.color == NULL || object.texture.color->resource == NULL) {
+    if (object.texture.color == NULL) {
         return false;
+    }
+    // The raster may not have been uploaded to the GPU yet; do so now so the
+    // framebuffer attachment exists and the readback below is valid.
+    if (object.texture.color->resource == NULL || object.texture.color->resource->context == 0) {
+        if (compile(object.texture) == false) {
+            return false;
+        }
     }
 
     int width = object.texture.color->properties.width;
