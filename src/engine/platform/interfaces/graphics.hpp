@@ -69,10 +69,11 @@ namespace platform {
         virtual void untarget() {}
 
         /// Read the contents of an FBO-backed object's color attachment into
-        /// its pixels buffer (rows in raster order). Use this instead of
-        /// rendering into the back buffer and copying graphics::pixels: the
-        /// back buffer is the display target and must only be rendered to
-        /// from the render thread.
+        /// its texture raster (the buffer uploaded by compile), so a subsequent
+        /// compile(object) makes the rendered contents the object's texture.
+        /// Use this instead of rendering into the back buffer and copying
+        /// graphics::pixels: the back buffer is the display target and must
+        /// only be rendered to from the render thread.
         virtual bool readback(type::object& object) { return false; }
 
         /// Save the current frame buffer contents to a PNG file.

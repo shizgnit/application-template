@@ -885,7 +885,7 @@ void implementation::opengl::graphics::draw(std::string text, type::font& font, 
             continue; // Skip characters without glyphs
         }
 
-        auto& glyph = font.glyphs[text[i]];
+        auto& glyph = font.glyphs[ch];
 
         relative.translate(spatial::vector((float)glyph.xoffset, (float)(font.point() - glyph.height - glyph.yoffset), 0.0f));
 
@@ -937,7 +937,9 @@ bool implementation::opengl::graphics::readback(type::object& object) {
         return false;
     }
 
-    object.pixels.resize((size_t)width * height * 4, 0);
+    // Fill the texture raster (the buffer compile(material) uploads), not
+    // object.pixels (the FBO auto-collect scratch buffer).
+    object.texture.color->raster.resize((size_t)width * height * 4, 0);
 
     auto existing = fbos.find(object.instance);
     bool created = false;
@@ -950,7 +952,7 @@ bool implementation::opengl::graphics::readback(type::object& object) {
     }
 
     GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, fbos[object.instance].framebuffer()));
-    GL_TEST(glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, object.pixels.data()));
+    GL_TEST(glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, object.texture.color->raster.data()));
     GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer));
 
     if (created) {
