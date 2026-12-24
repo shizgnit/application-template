@@ -955,6 +955,10 @@ bool implementation::opengl::graphics::readback(type::object& object) {
     GL_TEST(glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, object.texture.color->raster.data()));
     GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer));
 
+    // The texture was uploaded (blank) when the FBO was created; mark it dirty
+    // so the next compile() re-uploads the read-back raster to the GPU.
+    object.texture.compiled(false);
+
     if (created) {
         fbos[object.instance].deinit();
     }
