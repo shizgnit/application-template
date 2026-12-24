@@ -126,8 +126,12 @@ void implementation::opengl::fbo::disable() {
         return;
     }
 
-    // Currently all rendering is done to the mipmap level 0... copy it out after every render
-    if (collect != NULL) {
+    // Currently all rendering is done to the mipmap level 0... copy it out after every render.
+    // The back buffer is excluded: it is the display target and application code may
+    // render into it (as scratch space) from threads other than the render thread.
+    // Auto-reading it back here would interleave GL commands across threads and corrupt
+    // the Metal translator's encoder state. Use graphics::readback() for explicit reads.
+    if (collect != NULL && target != &parent->back) {
         auto now = std::chrono::system_clock::now().time_since_epoch();
         auto delta = std::chrono::duration<double>(now - timestamp).count();
         //if (delta >= parent->latency) {
@@ -892,6 +896,42 @@ void implementation::opengl::graphics::untarget() {
     }
     fbos[target.back()->instance].disable();
     target.pop_back();
+}
+
+bool implementation::opengl::graphics::readback(type::object& object) {
+    TRACE_SCOPE;
+
+    if (object.texture.color == NULL || object.texture.color->resource == NULL) {
+        return false;
+    }
+
+    int width = object.texture.color->properties.width;
+    int height = object.texture.color->properties.height;
+    if (width <= 0 || height <= 0) {
+        return false;
+    }
+
+    object.pixels.resize((size_t)width * height * 4, 0);
+
+    auto existing = fbos.find(object.instance);
+    bool created = false;
+    if (existing == fbos.end() || existing->second.initialized(width, height) == false) {
+        if (existing != fbos.end()) {
+            existing->second.deinit();
+        }
+        fbos[object.instance].init(object, this, object.depth, NULL);
+        created = true;
+    }
+
+    GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, fbos[object.instance].framebuffer()));
+    GL_TEST(glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, object.pixels.data()));
+    GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer));
+
+    if (created) {
+        fbos[object.instance].deinit();
+    }
+
+    return true;
 }
 
 bool implementation::opengl::graphics::capture(const std::string& path) {

@@ -155,6 +155,10 @@ namespace implementation {
             void enable(bool clear = false);
             void disable();
 
+            unsigned int framebuffer() const {
+                return context.frame;
+            }
+
         private:
             struct {
                 unsigned int frame = 0;
@@ -195,6 +199,8 @@ namespace implementation {
 
             void ontarget(type::object& object);
             void untarget();
+
+            bool readback(type::object& object);
 
             bool capture(const std::string& path);
 

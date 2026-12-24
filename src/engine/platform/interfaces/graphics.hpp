@@ -68,6 +68,13 @@ namespace platform {
         virtual void ontarget(type::object& object) {}
         virtual void untarget() {}
 
+        /// Read the contents of an FBO-backed object's color attachment into
+        /// its pixels buffer (rows in raster order). Use this instead of
+        /// rendering into the back buffer and copying graphics::pixels: the
+        /// back buffer is the display target and must only be rendered to
+        /// from the render thread.
+        virtual bool readback(type::object& object) { return false; }
+
         /// Save the current frame buffer contents to a PNG file.
         /// Implementations that support off screen capture return true on success.
         virtual bool capture(const std::string& path) { return false; }
