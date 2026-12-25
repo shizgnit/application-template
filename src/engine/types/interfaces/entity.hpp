@@ -159,10 +159,11 @@ namespace type {
                     available.push_back({ ++id, std::make_shared<instance>(id, this, properties::instance(), i) });
                 }
             }
-            // drop pool entries for instances that are still live (a released instance stays
-            // live until its animation terminates), then grow the pool when there aren't
-            // enough free slots - otherwise we would hand back an existing instance and
-            // silently overwrite it
+            // Safety net: releaseInstance() now removes the instance from
+            // `instances` when it parks it in the pool, so pool entries should
+            // always be dead. Drop any that are still live, then grow the pool
+            // when there aren't enough free slots - otherwise we would hand
+            // back an existing instance and silently overwrite it
             for (auto i = available.begin(); i != available.end(); ) {
                 if (instances.find(i->first) != instances.end()) {
                     i = available.erase(i);
@@ -202,6 +203,9 @@ namespace type {
                 instance.second->rigging = NULL;
                 instance.second->path.clear();
                 instance.second->flags = 0;
+                // recycled slots must not inherit the previous occupant's
+                // transform/alpha (e.g. a released smoke puff at alpha 0)
+                instance.second->position = spatial::position();
                 instance.second->dirty = true;
                 instances.insert({ instance.first, instance.second });
                 last = instance.first;
@@ -239,7 +243,14 @@ namespace type {
                 instances.erase(id);
             }
             else {
+                // Park the slot in the available pool for reuse (particles such
+                // as smoke and debris are released repeatedly) and drop it from
+                // the live set so it stops rendering and stops being iterated
+                // every frame. Leaving it in `instances` leaked: the pool entry
+                // was then discarded by addInstance()'s liveness guard and the
+                // instance accumulated forever.
                 available.push_back({ id, instance->second });
+                instances.erase(id);
             }
         }
 
