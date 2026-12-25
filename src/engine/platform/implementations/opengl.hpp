@@ -90,6 +90,7 @@ class type::info::opaque_t {
 public:
     std::map<type::program*, unsigned int> vao;
     unsigned int context;
+    size_t allocated = 0;   // number of elements currently allocated in the GL buffer
 };
 
 namespace implementation {

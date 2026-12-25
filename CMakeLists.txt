@@ -66,6 +66,14 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         src/client/macos-client.Executable/*.h
         src/client/macos-client.Executable/*.hpp
     )
+    # Exclude the consumer-side entry point - main.m and AppDelegate.mm
+    # import the consumer's application.hpp (which defines the app class),
+    # so they are compiled into the consumer executable instead. Same
+    # pattern as the Windows main.cpp exclusion above.
+    list(REMOVE_ITEM CLIENT_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/client/macos-client.Executable/main.m
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/client/macos-client.Executable/AppDelegate.mm
+    )
     file(GLOB PLATFORM_SOURCES
         src/engine/platform/implementations/universal.cpp
         src/engine/platform/implementations/universal.hpp
@@ -132,6 +140,13 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         src/client/ios-client.Application/*.mm
         src/client/ios-client.Application/*.h
         src/client/ios-client.Application/*.hpp
+    )
+    # Exclude the consumer-side app delegate - it imports the consumer's
+    # application.hpp (which defines the app class), so it is compiled into
+    # the consumer executable instead. Same pattern as the Windows main.cpp
+    # exclusion above.
+    list(REMOVE_ITEM CLIENT_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/client/ios-client.Application/AppDelegate.mm
     )
     file(GLOB PLATFORM_SOURCES
         src/engine/platform/implementations/universal.cpp
@@ -207,8 +222,9 @@ set(FRAMEWORK_SOURCES
 
 add_library(framework STATIC ${FRAMEWORK_SOURCES})
 
-# Add OpenGL include directories (if found)
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+# Add OpenGL include directories (if found). iOS uses OpenGLES or Metal,
+# not desktop OpenGL, so skip the desktop OpenGL search there.
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Emscripten" AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     find_package(OpenGL REQUIRED)
     if(OPENGL_FOUND)
         target_include_directories(framework PRIVATE ${OPENGL_INCLUDE_DIR})
@@ -267,6 +283,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         DEBUG=1
     )
     target_link_libraries(framework PRIVATE
+        "-framework CoreFoundation"
         "-framework OpenGLES"
         "-framework OpenAL"
         "-framework GLKit"
@@ -352,6 +369,20 @@ install(DIRECTORY deps/ DESTINATION include/deps
     PATTERN "emsdk" EXCLUDE
     PATTERN ".git" EXCLUDE
 )
+
+# Apple client entry-point sources for consumers building executables.
+# The excluded entry points (macOS main.m/AppDelegate.mm, iOS AppDelegate.mm)
+# import the consumer's application.hpp, so consumers need the sources plus
+# their sibling headers.
+if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+  install(DIRECTORY src/client/macos-client.Executable/
+      DESTINATION src/client/macos-client.Executable
+  )
+elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  install(DIRECTORY src/client/ios-client.Application/
+      DESTINATION src/client/ios-client.Application
+  )
+endif()
 
 # Install test sources for consumers to build their own test executables
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")

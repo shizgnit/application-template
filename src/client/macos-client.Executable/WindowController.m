@@ -36,6 +36,9 @@
 		return;
 	}
 
+	// Remember the windowed window so goWindow can restore it
+	_standardWindow = [self window];
+
 	// Allocate a new fullscreen window
 	_fullscreenWindow = [[Window alloc] init];
 
@@ -48,8 +51,6 @@
 	// Set the view in the fullscreen window
 	[_fullscreenWindow setContentView:self.window.contentView];
 
-	_standardWindow = [self window];
-
 	// Hide non-fullscreen window so it doesn't show up when switching out
 	// of this app (i.e. with CMD-TAB)
 	[_standardWindow orderOut:self];
@@ -60,8 +61,6 @@
 
 	// Show the window and make it the key window for input
 	[_fullscreenWindow makeKeyAndOrderFront:self];
-
-    //self.contentViewController.view
 }
 
 - (void) goWindow
@@ -73,25 +72,31 @@
 		return;
 	}
 
-	// Get the rectangle of the original window
-	NSRect viewRect = [_standardWindow frame];
-	
-	// Set the view rect to the new size
-	[self.window.contentView setFrame:viewRect];
+	// The GL view currently lives in the fullscreen window; keep a
+	// reference to it before anything is torn down
+	NSView *glView = _fullscreenWindow.contentView;
 
 	// Set controller to the standard window so that all input will go to
 	// this controller (self)
 	[self setWindow:_standardWindow];
-    
-	// Set the content of the orginal window to the view
-	[[self window] setContentView:_fullscreenWindow.contentView];
+
+	// Move the GL view back into the standard window. setContentView:
+	// resizes the view to the window's content rect, which -reshape then
+	// converts to pixels for the renderer.
+	[_standardWindow setContentView:glView];
 
 	// Show the window and make it the key window for input
-	[[self window] makeKeyAndOrderFront:self];
+	[_standardWindow makeKeyAndOrderFront:self];
 
-	// Ensure we set fullscreen Window to nil so our checks for
-	// windowed vs. fullscreen mode elsewhere are correct
+	// Close the fullscreen window so it stops covering the screen and is
+	// released. Without this it stays ordered front at menu-bar level.
+	[_fullscreenWindow close];
+
+	// Ensure we clear the fullscreen markers so our checks for
+	// windowed vs. fullscreen mode elsewhere are correct, and the next
+	// goFullscreen picks up the (restored) standard window again
 	_fullscreenWindow = nil;
+	_standardWindow = nil;
 }
 
 

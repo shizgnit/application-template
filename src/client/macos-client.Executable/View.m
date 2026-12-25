@@ -45,6 +45,13 @@ static CVReturn MyDisplayLinkCallback(CVDisplayLinkRef displayLink,
 
 - (void) awakeFromNib
 {
+    // Ensure the view resizes with its window. The storyboard leaves the
+    // autoresizing mask empty (NSViewNotSizable), so without this the view
+    // keeps its storyboard frame size while the window grows/shrinks and the
+    // GL drawable no longer covers the full content area -- leaving a stale,
+    // un-rendered strip in the window.
+    [self setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+
     NSOpenGLPixelFormatAttribute attrs[] =
 	{
 		NSOpenGLPFADoubleBuffer,
@@ -146,6 +153,14 @@ static CVReturn MyDisplayLinkCallback(CVDisplayLinkRef displayLink,
 	// Add a mutex around to avoid the threads accessing the context
 	// simultaneously when resizing.
 	CGLLockContext([[self openGLContext] CGLContextObj]);
+
+	// The display link thread makes the context current when it draws, which
+	// detaches the context from the main thread. Locking alone is not enough:
+	// without making the context current here, every GL call in
+	// [Application resize:] (viewport, FBO/texture recreation) would be a
+	// silent no-op and the renderer would keep stale GPU resources after a
+	// resize. The display link re-acquires the context on its next frame.
+	[[self openGLContext] makeCurrentContext];
 
 	// Get the view size in Points
 	NSRect viewRectPoints = [self bounds];

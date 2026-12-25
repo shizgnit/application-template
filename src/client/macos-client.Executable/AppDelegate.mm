@@ -5,8 +5,6 @@
 #import "engine.hpp"
 #import "application.hpp"
 
-#import <gtest/gtest.h>
-
 @interface AppDelegate ()
 {
     application *instance;
@@ -17,14 +15,23 @@
 @implementation AppDelegate
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
-    char *argv[2];
-    int argc = 2;
-    
-    argv[0] = strdup("foobar");
-    argv[1] = strdup("--gtest_list_tests");
-    
-    testing::InitGoogleTest(&argc, argv);
-    RUN_ALL_TESTS();
+    // Create the engine application up front so the display-link draw loop
+    // can never observe a nil instance; resize: reuses this instance and
+    // only updates its dimensions.
+    if (instance == nil) {
+        NSScreen *mainScreen = [NSScreen mainScreen];
+        NSRect frame = [mainScreen frame];
+        CGFloat scale = mainScreen.backingScaleFactor;
+
+        assets->init();
+        assets->set("shader.path", std::string("shaders-apple"));
+        assets->set("shader.version", std::string("#version 410 core"));
+
+        instance = new app();
+        instance->dimensions(frame.size.width, frame.size.height, scale);
+        instance->on_startup();
+        instance->started = true;
+    }
 }
 
 

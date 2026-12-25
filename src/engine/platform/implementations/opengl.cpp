@@ -522,6 +522,11 @@ bool implementation::opengl::graphics::compile(type::material& material) {
             GL_TEST(glBindTexture(GL_TEXTURE_2D, material.color->resource->context));
             GL_TEST(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR));
             GL_TEST(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR));
+            // Clamp instead of the default GL_REPEAT: these color/blur textures are
+            // non-power-of-two and sampled at fractional LODs, where repeat wrapping
+            // on Apple's Metal-backed GL produced horizontal banding artifacts.
+            GL_TEST(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE));
+            GL_TEST(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE));
             GL_TEST(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, material.color->properties.width, material.color->properties.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, material.color->raster.data()));
             GL_TEST(glGenerateMipmap(GL_TEXTURE_2D));
         }
@@ -538,6 +543,8 @@ bool implementation::opengl::graphics::compile(type::material& material) {
         GL_TEST(glBindTexture(GL_TEXTURE_2D, material.normal->resource->context));
         GL_TEST(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR));
         GL_TEST(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR));
+        GL_TEST(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE));
+        GL_TEST(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE));
         GL_TEST(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, material.normal->properties.width, material.normal->properties.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, material.normal->raster.data()));
         GL_TEST(glGenerateMipmap(GL_TEXTURE_2D));
     }
@@ -623,7 +630,26 @@ bool implementation::opengl::graphics::compile(type::object& object) {
             entity.resource->vao.clear();
         }
         
-        if(false && entity.resource->vao.find(shader) != entity.resource->vao.end()) {
+        if(entity.resource->vao.find(shader) != entity.resource->vao.end()) {
+            // The instance count can grow after the buffers were first created
+            // (e.g. new entities instantiated mid-game). Re-allocate any buffer
+            // that is too small, otherwise glBufferSubData fails with
+            // GL_INVALID_OPERATION and instance data never reaches the GPU.
+            if(entity.identifiers.resource->context && entity.instances.size() > entity.identifiers.resource->allocated) {
+                GL_TEST(glBindBuffer(GL_ARRAY_BUFFER, entity.identifiers.resource->context));
+                GL_TEST(glBufferData(GL_ARRAY_BUFFER, sizeof(unsigned int) * entity.instances.size(), NULL, GL_DYNAMIC_DRAW));
+                entity.identifiers.resource->allocated = entity.instances.size();
+            }
+            if(entity.flags.resource->context && entity.instances.size() > entity.flags.resource->allocated) {
+                GL_TEST(glBindBuffer(GL_ARRAY_BUFFER, entity.flags.resource->context));
+                GL_TEST(glBufferData(GL_ARRAY_BUFFER, sizeof(unsigned int) * entity.instances.size(), NULL, GL_DYNAMIC_DRAW));
+                entity.flags.resource->allocated = entity.instances.size();
+            }
+            if(entity.positions.resource->context && entity.instances.size() > entity.positions.resource->allocated) {
+                GL_TEST(glBindBuffer(GL_ARRAY_BUFFER, entity.positions.resource->context));
+                GL_TEST(glBufferData(GL_ARRAY_BUFFER, sizeof(spatial::matrix) * entity.instances.size(), NULL, GL_DYNAMIC_DRAW));
+                entity.positions.resource->allocated = entity.instances.size();
+            }
             if(entity.identifiers.resource->context) {
                 GL_TEST(glBindBuffer(GL_ARRAY_BUFFER, entity.identifiers.resource->context));
                 GL_TEST(glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(unsigned int) * entity.instances.size(), entity.identifiers.content.data()));
@@ -668,6 +694,7 @@ bool implementation::opengl::graphics::compile(type::object& object) {
                 GL_TEST(glGenBuffers(1, &entity.identifiers.resource->context));
                 GL_TEST(glBindBuffer(GL_ARRAY_BUFFER, entity.identifiers.resource->context));
                 GL_TEST(glBufferData(GL_ARRAY_BUFFER, sizeof(unsigned int) * entity.instances.size(), NULL, GL_DYNAMIC_DRAW));
+                entity.identifiers.resource->allocated = entity.instances.size();
                 GL_TEST(glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(unsigned int) * entity.instances.size(), entity.identifiers.content.data()));
                 GL_TEST(glVertexAttribIPointer(shader->a_Identifier, 1, GL_UNSIGNED_INT, 0, BUFFER_OFFSET(0)));
                 GL_TEST(glEnableVertexAttribArray(shader->a_Identifier));
@@ -681,6 +708,7 @@ bool implementation::opengl::graphics::compile(type::object& object) {
                 GL_TEST(glGenBuffers(1, &entity.flags.resource->context));
                 GL_TEST(glBindBuffer(GL_ARRAY_BUFFER, entity.flags.resource->context));
                 GL_TEST(glBufferData(GL_ARRAY_BUFFER, sizeof(unsigned int) * entity.instances.size(), NULL, GL_DYNAMIC_DRAW));
+                entity.flags.resource->allocated = entity.instances.size();
                 GL_TEST(glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(unsigned int) * entity.instances.size(), entity.flags.content.data()));
                 GL_TEST(glVertexAttribIPointer(shader->a_Flags, 1, GL_UNSIGNED_INT, 0, BUFFER_OFFSET(0)));
                 GL_TEST(glEnableVertexAttribArray(shader->a_Flags));
@@ -694,6 +722,7 @@ bool implementation::opengl::graphics::compile(type::object& object) {
                 GL_TEST(glGenBuffers(1, &entity.positions.resource->context));
                 GL_TEST(glBindBuffer(GL_ARRAY_BUFFER, entity.positions.resource->context));
                 GL_TEST(glBufferData(GL_ARRAY_BUFFER, sizeof(spatial::matrix) * entity.instances.size(), NULL, GL_DYNAMIC_DRAW));
+                entity.positions.resource->allocated = entity.instances.size();
                 GL_TEST(glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(spatial::matrix) * entity.instances.size(), entity.positions.content.data()));
                 
                 GL_TEST(glVertexAttribPointer(shader->a_ModelMatrix + 0, 4, GL_FLOAT, GL_FALSE, sizeof(spatial::matrix), BUFFER_OFFSET(offset_matrix + sizeof(spatial::vector::type_t) * 0)));
