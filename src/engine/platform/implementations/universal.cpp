@@ -26,6 +26,7 @@
 */
 
 #include "engine.hpp"
+#include <algorithm>
 
 #if defined __PLATFORM_UNIVERSAL
 
