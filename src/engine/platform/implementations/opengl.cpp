@@ -1025,6 +1025,11 @@ bool implementation::opengl::graphics::readback_window(std::vector<unsigned char
             << " defaultFramebuffer=" << defaultFramebuffer << std::endl;
     }
 
+    // Drain any errors left pending by earlier rendering calls so the check
+    // below reflects only this glReadPixels (GL_TEST is a no-op when _DEBUG_
+    // is not defined, so pending errors would otherwise be misattributed).
+    while (glGetError() != GL_NO_ERROR) { }
+    glFinish();
     GL_TEST(glReadPixels(0, 0, display_width, display_height, GL_RGBA, GL_UNSIGNED_BYTE, dest.data()));
     GLenum err = glGetError();
     if (err != GL_NO_ERROR) {
