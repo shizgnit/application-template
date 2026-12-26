@@ -105,9 +105,26 @@ static CVReturn MyDisplayLinkCallback(CVDisplayLinkRef displayLink,
 	//  and build the necessary rendering objects
 	[self initGL];
 	
-	// Create a display link capable of being used with all active displays
+	// Create a display link capable of being used with all active displays.
+	// CVDisplayLinkCreateWithActiveCGDisplays can fail with kCVReturnInvalidDisplay
+	// (-6661) when no "active" display is reported at this point (e.g. the window
+	// is not yet on the active space, or the call runs before the display is
+	// registered). Fall back to the main display so the render loop still starts.
 	CVReturn createResult = CVDisplayLinkCreateWithActiveCGDisplays(&displayLink);
-	fprintf(stderr, "[displaylink] create=%d link=%p\n", (int)createResult, displayLink);
+	fprintf(stderr, "[displaylink] create(active)=%d link=%p\n", (int)createResult, (void*)displayLink);
+	if (createResult != kCVReturnSuccess || displayLink == NULL) {
+		if (displayLink != NULL) {
+			CVDisplayLinkRelease(displayLink);
+			displayLink = NULL;
+		}
+		createResult = CVDisplayLinkCreateWithCGDisplay(CGMainDisplayID(), &displayLink);
+		fprintf(stderr, "[displaylink] create(main=%u)=%d link=%p\n",
+			(unsigned)CGMainDisplayID(), (int)createResult, (void*)displayLink);
+	}
+	if (createResult != kCVReturnSuccess || displayLink == NULL) {
+		fprintf(stderr, "[displaylink] FAILED to create display link; render loop will not run\n");
+		return;
+	}
 
 	// Set the renderer output callback function
 	CVReturn cbResult = CVDisplayLinkSetOutputCallback(displayLink, &MyDisplayLinkCallback, (__bridge void*)self);
