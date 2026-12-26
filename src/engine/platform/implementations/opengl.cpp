@@ -1007,10 +1007,23 @@ bool implementation::opengl::graphics::readback_window(std::vector<unsigned char
     // caller receives them in GL order (same convention as readback()).
     dest.resize((size_t)display_width * display_height * 4, 0);
 
+    GLint prev_fbo = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &prev_fbo);
+    GLint read_fbo = 0;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read_fbo);
+    trace->debug() << "readback_window: prev_fbo=" << prev_fbo << " read_fbo=" << read_fbo
+        << " default=" << defaultFramebuffer << " target_stack=" << target.size()
+        << " dims=" << display_width << "x" << display_height;
+
     GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer));
+    GLenum bind_err = glGetError();
+    if (bind_err != GL_NO_ERROR) {
+        trace->error() << "readback_window: glBindFramebuffer(default)=" << glGetErrorString(bind_err);
+    }
     GL_TEST(glReadPixels(0, 0, display_width, display_height, GL_RGBA, GL_UNSIGNED_BYTE, dest.data()));
     GLenum err = glGetError();
     if (err != GL_NO_ERROR) {
+        trace->error() << "readback_window: glReadPixels(default " << display_width << "x" << display_height << ") err=" << glGetErrorString(err);
         GL_REPORT_ERROR("glReadPixels(default framebuffer)", glGetErrorString(err));
         dest.clear();
         return false;
