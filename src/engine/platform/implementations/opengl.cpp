@@ -995,6 +995,29 @@ bool implementation::opengl::graphics::readback(type::object& object) {
     return true;
 }
 
+bool implementation::opengl::graphics::readback_window(std::vector<unsigned char>& dest) {
+    TRACE_SCOPE;
+
+    if (display_width <= 0 || display_height <= 0) {
+        return false;
+    }
+
+    // Read framebuffer 0 - the window's default framebuffer, i.e. the frame
+    // the compositor is about to present. glReadPixels rows are bottom-up; the
+    // caller receives them in GL order (same convention as readback()).
+    dest.resize((size_t)display_width * display_height * 4, 0);
+
+    GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer));
+    GL_TEST(glReadPixels(0, 0, display_width, display_height, GL_RGBA, GL_UNSIGNED_BYTE, dest.data()));
+    GLenum err = glGetError();
+    if (err != GL_NO_ERROR) {
+        GL_REPORT_ERROR("glReadPixels(default framebuffer)", glGetErrorString(err));
+        dest.clear();
+        return false;
+    }
+    return true;
+}
+
 bool implementation::opengl::graphics::capture(const std::string& path) {
     TRACE_SCOPE;
 

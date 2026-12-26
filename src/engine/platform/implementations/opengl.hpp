@@ -203,6 +203,8 @@ namespace implementation {
 
             bool readback(type::object& object);
 
+            bool readback_window(std::vector<unsigned char>& dest);
+
             bool capture(const std::string& path);
 
             void oninvert();

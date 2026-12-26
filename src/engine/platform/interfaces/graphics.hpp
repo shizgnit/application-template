@@ -80,6 +80,16 @@ namespace platform {
         /// Implementations that support off screen capture return true on success.
         virtual bool capture(const std::string& path) { return false; }
 
+        /// Read the window's default framebuffer (the pixels actually being
+        /// presented to the screen) into `dest`. Unlike readback(object), which
+        /// targets an off-screen FBO, this reads framebuffer 0 - the exact
+        /// image the user sees - so validation can close the gap between "the
+        /// scene FBO changed" and "the collapse is on screen". Returns false and
+        /// leaves `dest` untouched when unsupported. Must be called while the
+        /// GL context is current, after the frame's final composite and before
+        /// the buffer swap.
+        virtual bool readback_window(std::vector<unsigned char>& dest) { (void)dest; return false; }
+
         virtual void oninvert() {}
         virtual void uninvert() {}
 
