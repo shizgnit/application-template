@@ -26,11 +26,6 @@
 	// because it will be called from a background thread.
     // It's important to create one or app can leak objects.
     @autoreleasepool {
-        static long frameCount = 0;
-        frameCount++;
-        if (frameCount <= 5 || frameCount % 60 == 0) {
-            fprintf(stderr, "[displaylink] callback fired frame=%ld\n", frameCount);
-        }
         [self drawView];
     }
 	return kCVReturnSuccess;
@@ -111,15 +106,12 @@ static CVReturn MyDisplayLinkCallback(CVDisplayLinkRef displayLink,
 	// is not yet on the active space, or the call runs before the display is
 	// registered). Fall back to the main display so the render loop still starts.
 	CVReturn createResult = CVDisplayLinkCreateWithActiveCGDisplays(&displayLink);
-	fprintf(stderr, "[displaylink] create(active)=%d link=%p\n", (int)createResult, (void*)displayLink);
 	if (createResult != kCVReturnSuccess || displayLink == NULL) {
 		if (displayLink != NULL) {
 			CVDisplayLinkRelease(displayLink);
 			displayLink = NULL;
 		}
 		createResult = CVDisplayLinkCreateWithCGDisplay(CGMainDisplayID(), &displayLink);
-		fprintf(stderr, "[displaylink] create(main=%u)=%d link=%p\n",
-			(unsigned)CGMainDisplayID(), (int)createResult, (void*)displayLink);
 	}
 	if (createResult != kCVReturnSuccess || displayLink == NULL) {
 		fprintf(stderr, "[displaylink] FAILED to create display link; render loop will not run\n");
@@ -127,18 +119,15 @@ static CVReturn MyDisplayLinkCallback(CVDisplayLinkRef displayLink,
 	}
 
 	// Set the renderer output callback function
-	CVReturn cbResult = CVDisplayLinkSetOutputCallback(displayLink, &MyDisplayLinkCallback, (__bridge void*)self);
-	fprintf(stderr, "[displaylink] setOutputCallback=%d\n", (int)cbResult);
+	CVDisplayLinkSetOutputCallback(displayLink, &MyDisplayLinkCallback, (__bridge void*)self);
 
 	// Set the display link for the current renderer
 	CGLContextObj cglContext = [[self openGLContext] CGLContextObj];
 	CGLPixelFormatObj cglPixelFormat = [[self pixelFormat] CGLPixelFormatObj];
-	CVReturn dispResult = CVDisplayLinkSetCurrentCGDisplayFromOpenGLContext(displayLink, cglContext, cglPixelFormat);
-	fprintf(stderr, "[displaylink] setCurrentCGDisplay=%d\n", (int)dispResult);
+	CVDisplayLinkSetCurrentCGDisplayFromOpenGLContext(displayLink, cglContext, cglPixelFormat);
 
 	// Activate the display link
-	CVReturn startResult = CVDisplayLinkStart(displayLink);
-	fprintf(stderr, "[displaylink] start=%d\n", (int)startResult);
+	CVDisplayLinkStart(displayLink);
 	
 	// Register to be notified when the window closes so we can stop the displaylink
 	[[NSNotificationCenter defaultCenter] addObserver:self

@@ -26,8 +26,6 @@
 */
 
 #include "engine.hpp"
-#include <fstream>
-#include <mutex>
 
 #if defined __PLATFORM_SUPPORTS_OPENGL
 
@@ -1009,35 +1007,10 @@ bool implementation::opengl::graphics::readback_window(std::vector<unsigned char
     // caller receives them in GL order (same convention as readback()).
     dest.resize((size_t)display_width * display_height * 4, 0);
 
-    GLint prev_fbo = 0;
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &prev_fbo);
-    GLint read_fbo = 0;
-    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read_fbo);
-
-    // Write the framebuffer state to the trace log file directly (the global
-    // trace has no console device attached in this build, so trace->debug()
-    // would go nowhere). Throttled by the caller; cheap enough per call.
-    {
-        static std::mutex rw_mutex;
-        std::lock_guard<std::mutex> scoped(rw_mutex);
-        std::ofstream out("/tmp/demoscon-trace.log", std::ios::app);
-        out << "readback_window: prev_fbo=" << prev_fbo << " read_fbo=" << read_fbo
-            << " default=" << defaultFramebuffer << " target_stack=" << target.size()
-            << " dims=" << display_width << "x" << display_height << std::endl;
-    }
-
     GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer));
-    GLenum bind_err = glGetError();
 
     GL_TEST(glReadPixels(0, 0, display_width, display_height, GL_RGBA, GL_UNSIGNED_BYTE, dest.data()));
     GLenum err = glGetError();
-    {
-        static std::mutex rw_mutex;
-        std::lock_guard<std::mutex> scoped(rw_mutex);
-        std::ofstream out("/tmp/demoscon-trace.log", std::ios::app);
-        out << "readback_window: bind_err=" << (bind_err != GL_NO_ERROR ? glGetErrorString(bind_err) : "none")
-            << " read_err=" << (err != GL_NO_ERROR ? glGetErrorString(err) : "none") << std::endl;
-    }
     if (err != GL_NO_ERROR) {
         GL_REPORT_ERROR("glReadPixels(default framebuffer)", glGetErrorString(err));
         dest.clear();
