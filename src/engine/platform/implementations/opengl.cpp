@@ -26,8 +26,6 @@
 */
 
 #include "engine.hpp"
-#include <fstream>
-#include <mutex>
 
 #if defined __PLATFORM_SUPPORTS_OPENGL
 
@@ -1011,35 +1009,19 @@ bool implementation::opengl::graphics::readback_window(std::vector<unsigned char
 
     GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer));
 
-    // TEMP DIAGNOSTIC: query the actual bound framebuffer.
-    {
-        static std::mutex rw_mutex;
-        std::lock_guard<std::mutex> scoped(rw_mutex);
-        std::ofstream out("/tmp/demoscon-trace.log", std::ios::app);
-        GLint bound_fbo = -1;
-        GLint viewport[4] = {0, 0, 0, 0};
-        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &bound_fbo);
-        glGetIntegerv(GL_VIEWPORT, viewport);
-        out << "readback_window-diag: disp=" << display_width << "x" << display_height
-            << " bound_fbo=" << bound_fbo << " viewport=" << viewport[2] << "x" << viewport[3]
-            << " defaultFramebuffer=" << defaultFramebuffer << std::endl;
-    }
-
     // Drain any errors left pending by earlier rendering calls so the check
-    // below reflects only this glReadPixels (GL_TEST is a no-op when _DEBUG_
-    // is not defined, so pending errors would otherwise be misattributed).
+    // below reflects only this glReadPixels. GL_TEST is a no-op unless _DEBUG_
+    // is defined, so an unrelated stale GL error would otherwise be
+    // misattributed to the read and make a perfectly good readback look failed.
+    // glFinish() forces pending rendering to complete so the default
+    // framebuffer holds the fully-composited frame before it is read.
     while (glGetError() != GL_NO_ERROR) { }
     glFinish();
+
     GL_TEST(glReadPixels(0, 0, display_width, display_height, GL_RGBA, GL_UNSIGNED_BYTE, dest.data()));
     GLenum err = glGetError();
     if (err != GL_NO_ERROR) {
         GL_REPORT_ERROR("glReadPixels(default framebuffer)", glGetErrorString(err));
-        {
-            static std::mutex rw_mutex;
-            std::lock_guard<std::mutex> scoped(rw_mutex);
-            std::ofstream out("/tmp/demoscon-trace.log", std::ios::app);
-            out << "readback_window-diag: READ FAILED err=" << glGetErrorString(err) << std::endl;
-        }
         dest.clear();
         return false;
     }
