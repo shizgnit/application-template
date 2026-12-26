@@ -26,6 +26,8 @@
 */
 
 #include "engine.hpp"
+#include <fstream>
+#include <mutex>
 
 #if defined __PLATFORM_SUPPORTS_OPENGL
 
@@ -1009,10 +1011,30 @@ bool implementation::opengl::graphics::readback_window(std::vector<unsigned char
 
     GL_TEST(glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer));
 
+    // TEMP DIAGNOSTIC: query the actual bound framebuffer.
+    {
+        static std::mutex rw_mutex;
+        std::lock_guard<std::mutex> scoped(rw_mutex);
+        std::ofstream out("/tmp/demoscon-trace.log", std::ios::app);
+        GLint bound_fbo = -1;
+        GLint viewport[4] = {0, 0, 0, 0};
+        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &bound_fbo);
+        glGetIntegerv(GL_VIEWPORT, viewport);
+        out << "readback_window-diag: disp=" << display_width << "x" << display_height
+            << " bound_fbo=" << bound_fbo << " viewport=" << viewport[2] << "x" << viewport[3]
+            << " defaultFramebuffer=" << defaultFramebuffer << std::endl;
+    }
+
     GL_TEST(glReadPixels(0, 0, display_width, display_height, GL_RGBA, GL_UNSIGNED_BYTE, dest.data()));
     GLenum err = glGetError();
     if (err != GL_NO_ERROR) {
         GL_REPORT_ERROR("glReadPixels(default framebuffer)", glGetErrorString(err));
+        {
+            static std::mutex rw_mutex;
+            std::lock_guard<std::mutex> scoped(rw_mutex);
+            std::ofstream out("/tmp/demoscon-trace.log", std::ios::app);
+            out << "readback_window-diag: READ FAILED err=" << glGetErrorString(err) << std::endl;
+        }
         dest.clear();
         return false;
     }
